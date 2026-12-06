@@ -45,16 +45,16 @@ JDK 17 und Android SDK 36 werden benötigt. `ANDROID_HOME` zeigt auf das SDK. De
 
 Die Debug-APK ist direkt installierbar. Der Gradle-Release-Build ist unsigniert. Die mitgelieferte APK ist ein Release-Build mit deaktiviertem Debugging und lokalem Android-Testschlüssel.
 
-## KMP-Vorschau · P0
+## KMP-Vorschau
 
-Die Vorschau verwendet `app.edelssport.preview` und erscheint als **Edels Sport Vorschau**. Sie zeigt den Status des gemeinsamen Kotlin-Codes. Der normale Android-Build verwendet weiterhin `:app` im Projektstamm. Der Vorschau-Build verwendet denselben Gradle Wrapper mit einem eigenen Build unter `preview/`.
+Die Vorschau verwendet `app.edelssport.preview` und erscheint als **Edels Sport Vorschau**. Seit P1 zeigt sie den Sendeplan im B-V2-Layout, verwendet lokale Cachedaten und testet die native Wiedergabe der öffentlichen ARD- und ZDF-Routen. Der normale Android-Build verwendet weiterhin `:app` im Projektstamm. Der Vorschau-Build verwendet denselben Gradle Wrapper mit einem eigenen Build unter `preview/`. [P1-Prüfprotokoll](docs/P1-PRUEFPROTOKOLL.md)
 
 ```sh
-./gradlew -p preview :androidApp:assembleDebug :androidApp:lintDebug :shared:jvmTest
+./gradlew -p preview :androidApp:assembleDebug :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:jvmTest
 adb -s TV_SERIAL install -r preview/androidApp/build/outputs/apk/debug/androidApp-debug.apk
 ```
 
-Das installierbare Artefakt liegt auch unter [dist/Edels-Sport-KMP-Preview-0.1.0.apk](dist/Edels-Sport-KMP-Preview-0.1.0.apk). Die Vorschau setzt Android 9 voraus und läuft ohne Netzwerkzugriff. Der erste Build lädt fehlende Abhängigkeiten. Die folgenden Aufgaben bauen auf macOS mit Xcode je ein Framework für iOS-Geräte und den iOS-Simulator:
+Das installierbare Artefakt liegt unter [dist/Edels-Sport-KMP-Preview-0.2.0.apk](dist/Edels-Sport-KMP-Preview-0.2.0.apk). Die Vorschau setzt Android 9 voraus. Ohne Netz zeigt sie einen zuvor gespeicherten Sendeplan. Der erste Build lädt fehlende Abhängigkeiten. Auf macOS mit Xcode baut folgender Aufruf je ein Framework für iOS-Geräte und den iOS-Simulator.
 
 ```sh
 ./gradlew -p preview :shared:linkDebugFrameworkIosArm64 :shared:linkDebugFrameworkIosSimulatorArm64

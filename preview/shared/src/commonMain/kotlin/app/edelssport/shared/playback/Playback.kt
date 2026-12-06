@@ -1,0 +1,52 @@
+package app.edelssport.shared.playback
+
+/** A browser route is only provided by an explicitly authorized registry. */
+sealed interface PlaybackRoute {
+    data class NativeHls(val url: String) : PlaybackRoute
+    data class Browser(val url: String) : PlaybackRoute
+    data object Unavailable : PlaybackRoute
+}
+
+class PlaybackResolver(private val browserRoutes: Map<String, String> = emptyMap()) {
+    fun resolve(channelName: String): PlaybackRoute {
+        val name = channelName.trim().lowercase()
+        return when (name) {
+            "ard", "das erste" -> PlaybackRoute.NativeHls("https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8")
+            "zdf" -> PlaybackRoute.NativeHls("https://zdf-hls-15.akamaized.net/hls/live/2016498/de/high/master.m3u8")
+            else -> browserRoutes.entries.firstOrNull { it.key.trim().lowercase() == name }
+                ?.value?.let(PlaybackRoute::Browser) ?: PlaybackRoute.Unavailable
+        }
+    }
+}
+
+sealed interface PlaybackState {
+    data object Idle : PlaybackState
+    data object Loading : PlaybackState
+    data object Buffering : PlaybackState
+    data object Ready : PlaybackState
+    data object Playing : PlaybackState
+    data object Paused : PlaybackState
+    data object Ended : PlaybackState
+    data class Failed(val error: PlaybackError) : PlaybackState
+}
+
+sealed interface PlaybackError {
+    data object Unavailable : PlaybackError
+    data object Unauthorized : PlaybackError
+    data object Forbidden : PlaybackError
+    data object GeoRestricted : PlaybackError
+    data object Network : PlaybackError
+    data object Timeout : PlaybackError
+    data object Unsupported : PlaybackError
+    data object Browser : PlaybackError
+    data object Unknown : PlaybackError
+}
+
+interface PlaybackSession {
+    fun start(route: PlaybackRoute)
+    fun play()
+    fun pause()
+    fun retry()
+    fun stop()
+    fun release()
+}

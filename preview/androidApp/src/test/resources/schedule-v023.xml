@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<map>
+    <string name="rows">[["So.","","",""],["ca. 15:30","Fetz HP","Schalke – Dortmund","Fetz 2"],["17:30","Das Erste","Magazin",""]]</string>
+    <long name="savedAt" value="1796569200000" />
+    <long name="observedAt" value="1796508000000" />
+    <string name="senders">["Das Erste","Fetz HP"]</string>
+</map>

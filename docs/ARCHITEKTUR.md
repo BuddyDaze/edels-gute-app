@@ -124,4 +124,4 @@ Der Ordner war bei dieser Prüfung kein Git-Checkout. Nach Freigabe ein gemeinsa
 - **Apple-Pfade.** Welche genehmigten Player-Routen sind auf echtem iOS verfügbar? Kann die native Video- und WebView-Einbettung in Compose Desktop langfristig klein und stabil bleiben? Falls nicht, erhält macOS die native Shell mit demselben KMP-Kern.
 - **Quellen und Nutzungsrechte.** Direkte Freigaben der Sender und Embed-Betreiber festhalten. ZDF-403 auf einem tatsächlichen Zielgerät reproduzieren und Eingrenzung mit dem Anbieter abstimmen. Sport-Live-Minuten und Vereinslogos nur mit geprüftem Datenalter, Abdeckung und Rechten veröffentlichen.
 
-Der Plan endet an dieser Freigabegrenze. Aktuell wurde dieses Dokument erstellt und der bestehende Stand in temporären Tests geprüft.
+P0 hat den Bestandsstand als `v0.2.3` archiviert. P1 wird im separaten Preview-Paket geprüft. Das [P1-Prüfprotokoll](P1-PRUEFPROTOKOLL.md) hält die Ergebnisse und die offenen Freigabepunkte fest.
