@@ -47,14 +47,14 @@ Die Debug-APK ist direkt installierbar. Der Gradle-Release-Build ist unsigniert.
 
 ## KMP-Vorschau
 
-Die Vorschau verwendet `app.edelssport.preview` und erscheint als **Edels Sport Vorschau**. Seit P1 zeigt sie den Sendeplan im B-V2-Layout, verwendet lokale Cachedaten und testet die native Wiedergabe der öffentlichen ARD- und ZDF-Routen. Der normale Android-Build verwendet weiterhin `:app` im Projektstamm. Der Vorschau-Build verwendet denselben Gradle Wrapper mit einem eigenen Build unter `preview/`. [P1-Prüfprotokoll](docs/P1-PRUEFPROTOKOLL.md)
+Die Vorschau verwendet `app.edelssport.preview` und erscheint als **Edels Sport Vorschau**. Sie zeigt den Sendeplan im B-V2-Layout, nutzt lokale Cachedaten und öffnet ARD und ZDF nativ. Weitere Sender mit veröffentlichtem Player-Link öffnen den WebView-Originalplayer. Der normale Android-Build verwendet `:app` im Projektstamm. Der Vorschau-Build verwendet denselben Gradle Wrapper mit einem eigenen Build unter `preview/`. [P1-Prüfprotokoll](docs/P1-PRUEFPROTOKOLL.md)
 
 ```sh
-./gradlew -p preview :androidApp:assembleDebug :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:jvmTest
-adb -s TV_SERIAL install -r preview/androidApp/build/outputs/apk/debug/androidApp-debug.apk
+./gradlew -p preview :androidApp:assembleRelease :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:jvmTest
+adb -s TV_SERIAL install -r preview/androidApp/build/outputs/apk/release/androidApp-release.apk
 ```
 
-Das aktuelle Artefakt liegt unter [dist/Edels-Sport-KMP-Preview-0.2.1.apk](dist/Edels-Sport-KMP-Preview-0.2.1.apk). Es ergänzt die vier Vereinswappen und den Stand der Senderliste. Die Vorschau setzt Android 9 voraus. Ohne Netz zeigt sie einen zuvor gespeicherten Sendeplan. Der erste Build lädt fehlende Abhängigkeiten. Auf macOS mit Xcode baut folgender Aufruf je ein Framework für iOS-Geräte und den iOS-Simulator.
+Das aktuelle Artefakt liegt unter [dist/Edels-Sport-KMP-Preview-0.2.2.apk](dist/Edels-Sport-KMP-Preview-0.2.2.apk). Der für TV-Tests optimierte Release-Build verwendet denselben lokalen Testschlüssel wie die Debug-Vorschau. Die Vorschau setzt Android 9 voraus. Ohne Netz zeigt sie einen zuvor gespeicherten Sendeplan. Der erste Build lädt fehlende Abhängigkeiten. Auf macOS mit Xcode baut folgender Aufruf je ein Framework für iOS-Geräte und den iOS-Simulator.
 
 ```sh
 ./gradlew -p preview :shared:linkDebugFrameworkIosArm64 :shared:linkDebugFrameworkIosSimulatorArm64

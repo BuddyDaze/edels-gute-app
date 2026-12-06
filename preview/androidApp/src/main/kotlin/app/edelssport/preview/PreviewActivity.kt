@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
+import app.edelssport.OriginalPlayer
 import app.edelssport.SiteFilters
 import app.edelssport.preview.data.OpenLigaDb
 import app.edelssport.preview.data.ScheduleProvider
@@ -52,6 +53,7 @@ class PreviewActivity : ComponentActivity() {
     private val worker = Executors.newFixedThreadPool(2)
     private val playbackResolver = PlaybackResolver()
     private var playback: PlaybackController? = null
+    private var originalPlayer: OriginalPlayer? = null
     private var schedule: ScheduleProvider? = null
     private var data by mutableStateOf(ProgrammeState())
     private var now by mutableStateOf(Clock.System.now())
@@ -96,7 +98,7 @@ class PreviewActivity : ComponentActivity() {
                     board.copy(focusedCardId = focus, restoreFocusToken = restoreToken),
                     onFilterSelected = { filter = it },
                     onCardSelected = ::openCard,
-                    onCardFocused = { focus = it },
+                    onCardFocused = { if (focus == it) focus = null },
                     artwork = { key: String, modifier: Modifier ->
                         crestResource(key)?.let { Image(painterResource(it), null, modifier) }
                     },
@@ -207,8 +209,7 @@ class PreviewActivity : ComponentActivity() {
         val event = data.programme?.events?.firstOrNull { it.id == id }
         if (station == null && event == null) return
         val sender = station ?: event?.sender.orEmpty()
-        val route = if (data.senders.any { it.equals(sender, true) }) playbackResolver.resolve(sender)
-            else PlaybackRoute.Unavailable
+        val route = playbackResolver.resolvePublished(sender, event?.info, data.senders)
         focus = id
         showPanel(Overlay.PLAYBACK)
         val status = TextView(this).apply {
@@ -232,9 +233,7 @@ class PreviewActivity : ComponentActivity() {
         panel.addView(playerContainer, FrameLayout.LayoutParams(-1, -1))
         panel.addView(message, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
         val requestedAt = SystemClock.elapsedRealtime()
-        playback = PlaybackController(playerContainer, onFirstFrame = {
-            Log.i(TAG, "Player: erstes Bild nach ${SystemClock.elapsedRealtime() - requestedAt} ms")
-        }) { state ->
+        fun updatePlayer(state: PlaybackState) {
             Log.i(TAG, "Player: ${state.javaClass.simpleName}")
             val text = when (state) {
                 PlaybackState.Idle, PlaybackState.Paused, PlaybackState.Ready, PlaybackState.Playing, PlaybackState.Ended -> null
@@ -247,7 +246,30 @@ class PreviewActivity : ComponentActivity() {
             status.text = text
             back.visibility = if (state is PlaybackState.Failed) View.VISIBLE else View.GONE
             if (state is PlaybackState.Failed) back.requestFocus()
-        }.also { it.start(route) }
+        }
+        if (route is PlaybackRoute.PublishedPlayer) {
+            updatePlayer(PlaybackState.Loading)
+            worker.execute {
+                val protection = runCatching { filters }.getOrNull()
+                runOnUiThread {
+                    if (isDestroyed || playerContainer.parent !== panel) return@runOnUiThread
+                    val view = protection?.let { runCatching { OriginalPlayer(this, route.sender, it) }.getOrNull() }
+                    if (view == null) {
+                        updatePlayer(PlaybackState.Failed(PlaybackError.Browser))
+                    } else {
+                        originalPlayer = view
+                        playerContainer.addView(view, FrameLayout.LayoutParams(-1, -1))
+                        updatePlayer(PlaybackState.Ready)
+                        view.requestFocus()
+                        Log.i(TAG, "Originalplayer geöffnet: ${route.sender}")
+                    }
+                }
+            }
+        } else {
+            playback = PlaybackController(playerContainer, onFirstFrame = {
+                Log.i(TAG, "Player: erstes Bild nach ${SystemClock.elapsedRealtime() - requestedAt} ms")
+            }, onState = ::updatePlayer).also { it.start(route) }
+        }
     }
 
     private fun openSchedule() {
@@ -300,6 +322,8 @@ class PreviewActivity : ComponentActivity() {
     private fun releasePanel() {
         playback?.release()
         playback = null
+        originalPlayer?.release()
+        originalPlayer = null
         chat?.release()
         chat = null
         panel.removeAllViews()
@@ -360,7 +384,7 @@ class PreviewActivity : ComponentActivity() {
 internal const val PREVIEW_BACKGROUND = 0xFF090909.toInt()
 
 private fun playerError(error: PlaybackError): String = when (error) {
-    PlaybackError.Unavailable -> "Für diese Sendung ist kein freigegebener Stream hinterlegt."
+    PlaybackError.Unavailable -> "Für diese Sendung ist kein Sender zugeordnet."
     PlaybackError.Unauthorized, PlaybackError.Forbidden, PlaybackError.GeoRestricted -> "Der Sender hat den Zugriff abgelehnt."
     PlaybackError.Network -> "Der Sender ist derzeit nicht erreichbar."
     PlaybackError.Timeout -> "Zeitlimit beim Laden des Senders erreicht."

@@ -7,13 +7,13 @@ plugins {
 val baselineMain = rootProject.layout.projectDirectory.dir("../app/src/main")
 val filterSources by tasks.registering(Sync::class) {
     from(baselineMain.dir("kotlin")) {
-        include("**/SiteFilters.kt", "com/luna/browser/data/filter/**")
+        include("**/SiteFilters.kt", "**/OriginalPlayer.kt", "com/luna/browser/data/filter/**")
     }
     into(layout.buildDirectory.dir("generated/baseline/kotlin"))
 }
 val baselineAssets by tasks.registering(Sync::class) {
     from(baselineMain.dir("assets")) {
-        include("filters/**", "licenses/**", "read-schedule.js")
+        include("filters/**", "licenses/**", "read-schedule.js", "open-original-player.js", "clean-ep10-player.js")
     }
     into(layout.buildDirectory.dir("generated/baseline/assets"))
 }
@@ -30,8 +30,14 @@ android {
         applicationId = "app.edelssport.preview"
         minSdk = 28
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.1-preview"
+        versionCode = 4
+        versionName = "0.2.2-preview"
+    }
+
+    buildTypes.named("release") {
+        isMinifyEnabled = true
+        signingConfig = signingConfigs.getByName("debug")
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
     }
 
     compileOptions {

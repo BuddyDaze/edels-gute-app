@@ -1,6 +1,8 @@
 package app.edelssport.shared.ui
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -66,11 +68,19 @@ private val Secondary = Color(0xFFC9C9CB)
 private val Focus = Color(0xFFFFDB58)
 private val Live = Color(0xFFFF5B63)
 private val CardScrim = Brush.verticalGradient(listOf(Color(0xAA111113), Color(0x55111113), Color(0xEE111113)))
+private val KeepFocusedItemVisible = object : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = when {
+        offset < 0 && offset + size <= containerSize -> offset
+        offset >= 0 && offset + size > containerSize -> offset + size - containerSize
+        else -> 0f
+    }
+}
 const val SCHEDULE_FOCUS_ID = "header:schedule"
 const val CHAT_FOCUS_ID = "header:chat"
 
 /** Artwork keys are resolved by the host; null keys receive an intentional text fallback. */
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun TvHomeScreen(
     state: TvHomeState,
     onFilterSelected: (String) -> Unit,
@@ -83,67 +93,69 @@ fun TvHomeScreen(
 ) {
     val verticalState = rememberLazyListState()
     val targetRow = state.rows.indexOfFirst { row -> row.cards.any { it.id == state.focusedCardId } }
-    LaunchedEffect(state.restoreFocusToken, targetRow) {
+    LaunchedEffect(state.restoreFocusToken) {
         if (targetRow >= 0 && verticalState.layoutInfo.visibleItemsInfo.none { it.index == targetRow + 1 }) {
             verticalState.scrollToItem(targetRow + 1)
         }
     }
-    BoxWithConstraints(modifier.fillMaxSize().background(Background)) {
-        val side = (maxWidth * .05f).coerceAtLeast(24.dp)
-        val cardWidth = (maxWidth * .2625f).coerceAtLeast(200.dp)
-        val gap = (maxWidth * .0125f).coerceAtLeast(12.dp)
-        LazyColumn(state = verticalState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
-            item(key = "header") {
-                Column(Modifier.padding(start = side, end = side, top = 28.dp, bottom = 22.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        artwork("edels_mark", Modifier.size(28.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Label("Edels Sport", Foreground, 22, FontWeight.Bold)
-                        Spacer(Modifier.weight(1f))
-                        Label(state.dateLabel, Secondary, 13, FontWeight.Medium)
-                        Spacer(Modifier.width(16.dp))
-                        HeaderAction("Sendeplan", onSchedule, state, SCHEDULE_FOCUS_ID)
-                        Spacer(Modifier.width(8.dp))
-                        HeaderAction("Chat", onChat, state, CHAT_FOCUS_ID)
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.filters, key = { it.id }) { filter ->
-                            FilterChip(filter, filter.id == state.selectedFilterId) { onFilterSelected(filter.id) }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides KeepFocusedItemVisible) {
+        BoxWithConstraints(modifier.fillMaxSize().background(Background)) {
+            val side = (maxWidth * .05f).coerceAtLeast(24.dp)
+            val cardWidth = (maxWidth * .2625f).coerceAtLeast(200.dp)
+            val gap = (maxWidth * .0125f).coerceAtLeast(12.dp)
+            LazyColumn(state = verticalState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
+                item(key = "header") {
+                    Column(Modifier.padding(start = side, end = side, top = 28.dp, bottom = 22.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            artwork("edels_mark", Modifier.size(28.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Label("Edels Sport", Foreground, 22, FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            Label(state.dateLabel, Secondary, 13, FontWeight.Medium)
+                            Spacer(Modifier.width(16.dp))
+                            HeaderAction("Sendeplan", onSchedule, state, SCHEDULE_FOCUS_ID)
+                            Spacer(Modifier.width(8.dp))
+                            HeaderAction("Chat", onChat, state, CHAT_FOCUS_ID)
+                        }
+                        Spacer(Modifier.height(24.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(state.filters, key = { it.id }) { filter ->
+                                FilterChip(filter, filter.id == state.selectedFilterId) { onFilterSelected(filter.id) }
+                            }
+                        }
+                        state.message?.let {
+                            Spacer(Modifier.height(16.dp))
+                            Label(it, Secondary, 14)
                         }
                     }
-                    state.message?.let {
-                        Spacer(Modifier.height(16.dp))
-                        Label(it, Secondary, 14)
-                    }
                 }
-            }
-            itemsIndexed(state.rows, key = { _, row -> row.id }) { _, row ->
-                val horizontalState = rememberLazyListState()
-                val targetIndex = row.cards.indexOfFirst { it.id == state.focusedCardId }
-                LaunchedEffect(state.restoreFocusToken) {
-                    if (targetIndex >= 0 && horizontalState.layoutInfo.visibleItemsInfo.none { it.index == targetIndex }) {
-                        horizontalState.scrollToItem(targetIndex)
+                itemsIndexed(state.rows, key = { _, row -> row.id }) { _, row ->
+                    val horizontalState = rememberLazyListState()
+                    val targetIndex = row.cards.indexOfFirst { it.id == state.focusedCardId }
+                    LaunchedEffect(state.restoreFocusToken) {
+                        if (targetIndex >= 0 && horizontalState.layoutInfo.visibleItemsInfo.none { it.index == targetIndex }) {
+                            horizontalState.scrollToItem(targetIndex)
+                        }
                     }
-                }
-                val stationRow = row.id == "stations"
-                Column(Modifier.padding(bottom = 24.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(start = side, end = side, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Label(row.title, Foreground, 20, FontWeight.Bold, Modifier.weight(1f))
-                        row.detail?.let { Label(it, Secondary, 13, FontWeight.Medium) }
-                    }
-                    LazyRow(
-                        state = horizontalState,
-                        contentPadding = PaddingValues(horizontal = side, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(gap),
-                    ) {
-                        items(row.cards, key = { it.id }) { card ->
-                            val requester = remember(card.id) { FocusRequester() }
-                            LaunchedEffect(state.restoreFocusToken, card.id) {
-                                if (state.focusedCardId == card.id) requester.requestFocus()
+                    val stationRow = row.id == "stations"
+                    Column(Modifier.padding(bottom = 24.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(start = side, end = side, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Label(row.title, Foreground, 20, FontWeight.Bold, Modifier.weight(1f))
+                            row.detail?.let { Label(it, Secondary, 13, FontWeight.Medium) }
+                        }
+                        LazyRow(
+                            state = horizontalState,
+                            contentPadding = PaddingValues(horizontal = side, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(gap),
+                        ) {
+                            items(row.cards, key = { it.id }) { card ->
+                                val requester = remember(card.id) { FocusRequester() }
+                                LaunchedEffect(state.restoreFocusToken, card.id) {
+                                    if (state.focusedCardId == card.id) requester.requestFocus()
+                                }
+                                EventCard(card, cardWidth, stationRow, requester, onCardFocused, onCardSelected, artwork)
                             }
-                            EventCard(card, cardWidth, stationRow, requester, onCardFocused, onCardSelected, artwork)
                         }
                     }
                 }

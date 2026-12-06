@@ -43,3 +43,9 @@ Die KMP-Vorschau erreicht auf dem getesteten Chromecast die P1-Leistungsschwelle
 Beide FigCraft-Entwürfe V2 und ihre TV-Fokus-Frames zeigen den Stand des dokumentierten Programmsnapshots neben „Alle Sender“. Die Folgeversion der KMP-Vorschau 0.2.1 speichert den erfolgreichen Abruf der Senderliste unabhängig vom Sendeplan. Alte Caches ohne Abrufzeit zeigen „Stand unbekannt“. Neu gebündelte Wappen sind Darmstadt 98, 1. FC Heidenheim, 1. FC Magdeburg und VfL Wolfsburg. Die Quellenhinweise liegen mit in der APK. [Wappenquellen](../preview/androidApp/src/main/assets/licenses/KMP-WAPPEN.txt)
 
 Die Messwerte in diesem Bericht stammen von Vorschau 0.2.0. Vorschau 0.2.1 wurde separat für Senderlisten-Stand und Asset-Bündelung geprüft.
+
+## Folgetest mit KMP-Vorschau 0.2.2
+
+Der optimierte Vorschau-Release nutzt für veröffentlichte Sender ohne direkte native Route den vorhandenen WebView-Originalplayer. Fetz 2 und Sport 1 öffneten ihn im Emulator und auf dem Chromecast. Im Emulator waren bewegte Bilder sichtbar. Auf dem Chromecast quittierte der AVC-Decoder jeweils mehrere Hundert verarbeitete Videobilder. Die ADB-Bildschirmaufnahme des Hardware-WebView-Players blieb schwarz. Nach „Zurück“ wurde in beiden Umgebungen die jeweilige Senderkachel wieder fokussiert.
+
+Die Startseite scrollt beim D-Pad-Wechsel nur so weit, wie der fokussierte Eintrag Platz braucht. Fokuswechsel innerhalb einer Reihe bauen den Zustand der Startseite nicht neu auf. Bei einer erneuten Stichprobe mit 16 D-Pad-Schritten von Hasenfunk zu ARD betrug das UI-P95 61 ms. Der frühere Debug-Build lag in derselben Strecke bei einem Median von 1.050 ms. Der Folgetest ist eine Einzelmessung und ersetzt die frühere P1-Reihe nicht.

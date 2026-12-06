@@ -58,6 +58,7 @@ class PlaybackController(
         when (route) {
             is PlaybackRoute.NativeHls -> startNative(route.url)
             is PlaybackRoute.Browser -> startBrowser(route.url)
+            is PlaybackRoute.PublishedPlayer -> onState(PlaybackState.Failed(PlaybackError.Unsupported))
             PlaybackRoute.Unavailable -> onState(PlaybackState.Failed(PlaybackError.Unavailable))
         }
     }

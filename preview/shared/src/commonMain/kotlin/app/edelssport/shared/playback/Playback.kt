@@ -4,10 +4,18 @@ package app.edelssport.shared.playback
 sealed interface PlaybackRoute {
     data class NativeHls(val url: String) : PlaybackRoute
     data class Browser(val url: String) : PlaybackRoute
+    data class PublishedPlayer(val sender: String) : PlaybackRoute
     data object Unavailable : PlaybackRoute
 }
 
 class PlaybackResolver(private val browserRoutes: Map<String, String> = emptyMap()) {
+    fun resolvePublished(sender: String, replacement: String?, directory: List<String>): PlaybackRoute {
+        val name = if (sender.trim().equals("Fetz HP", true)) replacement.orEmpty() else sender
+        val channel = directory.firstOrNull { it.trim().equals(name.trim(), true) }
+            ?.takeUnless { it.trim().equals("Fetz HP", true) || it.isBlank() } ?: return PlaybackRoute.Unavailable
+        return resolve(channel).takeUnless { it == PlaybackRoute.Unavailable } ?: PlaybackRoute.PublishedPlayer(channel)
+    }
+
     fun resolve(channelName: String): PlaybackRoute {
         val name = channelName.trim().lowercase()
         return when (name) {
