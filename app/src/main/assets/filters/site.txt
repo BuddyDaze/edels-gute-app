@@ -1,0 +1,7 @@
+! Pop-under loader and its fallback from sport.html, observed on 2026-12-05.
+||blockadsnot.com^
+||dnhfi5nn2dt67.cloudfront.net^
+
+! Advertising scripts on the public Sportchat room page.
+||stube-sport.chatango.com/javascript/prebid.js^
+||googletagservices.com/tag/js/gpt.js^

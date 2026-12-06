@@ -1,0 +1,58 @@
+# Edels Sport für Google TV
+
+Native Live-TV-Mediathek für Android TV und Google TV ab Android 9. Das Programm stammt ausschließlich aus der tatsächlich gerenderten öffentlichen CryptPad-Tabelle von Edels Sport. Die Senderliste wird aus den Player-Links unterhalb der Tabelle gelesen.
+
+## Installation und Bedienung
+
+Die signierte APK liegt unter [dist/Edels-Sport-0.2.3.apk](dist/Edels-Sport-0.2.3.apk). Bei einem bereits per ADB verbundenen Fernseher zeigt `adb devices` die Seriennummer für `TV_SERIAL`.
+
+```sh
+adb -s TV_SERIAL install -r dist/Edels-Sport-0.2.3.apk
+```
+
+Danach **Edels Sport** in der App-Liste öffnen. ↑/↓ wechselt zwischen den Reihen, ←/→ wählt eine Kachel. **OK** auf einer Veranstaltung öffnet den zugeordneten Originalplayer. Im nativen Senderplayer pausiert **OK** oder spielt weiter. Neben **Sendeplan** öffnet **Chat** den öffentlichen Sportchat in einer eigenen TV-Ansicht. **Zurück** beendet die Wiedergabe und setzt den Fokus auf die zuletzt ausgewählte Kachel.
+
+## Oberfläche und Originalplayer
+
+Die Programmübersicht zeigt Begegnungen mit zwei Teilnehmerzeilen und Vereinswappen oder Kürzeln. Sportartspezifische Illustrationen unterscheiden etwa Fußball, Motorsport, Handball und Darts. Beim ersten Laden pulsiert ein Platzhalter. Sobald ein Sendeplan im Cache liegt, ist er direkt bedienbar. Das Edelweiß-Zeichen erscheint in der App und im Google-TV-Launcher. [Apple Guidelines für TV-Fokus](https://developer.apple.com/design/human-interface-guidelines/designing-for-tvos/)
+
+Bei kompatiblen Originalplayern startet der Ton aktiv. Im ep10-Embed blendet die App den Player-Wechsler sowie die zusätzliche Stummschalt-Einblendung bei aktivem Ton aus. Reguläre Videosteuerung und Einblendungen im Sendebild sind eigenständig. Der Sportchat nutzt den öffentlichen Chatango-Raum der Originalseite in voller Größe. [Chatango](https://chatango.com/)
+
+## Daten und Wiedergabe
+
+- **Läuft gerade** und **Demnächst** verwenden die Startzeiten und Tagesabschnitte aus CryptPad. Die erste undatierte Gruppe wird am passenden Wochentag zum Abrufdatum verankert. Ein Start des gleichen Kanals gilt am selben Tag als obere Grenze. Die Kacheln kennzeichnen eine Ableitung aus dem Plan oder eine offene Endzeit. Uhrzeiten beziehen sich auf Europe/Berlin.
+- **Alle Sender** enthält die Einträge unter dem Plan, ohne den Befehl „Player-Off“. „Fetz HP“ ist eine Sammelseite. Hinweise auf Ausweichkanäle und ergänzende Informationen bleiben in der Tabellenansicht sichtbar. Fehlende Senderzuordnungen bleiben offen.
+- **Wiedergabe** öffnet beim Auswählen einer Veranstaltung den gleichnamigen Player-Link aus der Originalseite in ihrem Player-Frame. Für den direkten Einstieg über die Senderkacheln ARD und ZDF stehen weiterhin die offiziellen Feeds im nativen Media3-Player bereit. Zugriffsbeschränkungen der Quellen gelten für beide Wege. [Originalseite](https://edels-stube.eu/sport.html) · [ARD Mediathek](https://www.ardmediathek.de/live) · [ZDF Live](https://www.zdf.de/live-tv)
+- **Sendeplan** zeigt die gerenderte Tabelle kompakt an. App und Senderliste aktualisieren sich etwa alle fünf Minuten im Vordergrund. Bei Ausfall bleibt der letzte erfolgreiche Stand verfügbar. [Edels Sport](https://edels-stube.eu/sport.html)
+- Die vorhandenen EasyList-, EasyPrivacy- und lokalen Filter greifen in der CryptPad- und Originalplayer-WebView sowie bei den vom HLS-Player angeforderten Medien-URLs. Die WebView blockiert zusätzliche Fenster und Drittanbieter-Cookies. [EasyList](https://easylist.to/pages/licence.html)
+
+## Sportdaten und Logos
+
+- Die App ergänzt CryptPad-Einträge aus OpenLigaDB für Bundesliga, 2. Bundesliga, 3. Liga und Premier League sowie bei eindeutig bezeichneten Einträgen für DFB-Pokal und Champions League. Sie vergleicht Heim- und Auswärtsteam in dieser Reihenfolge, Wettbewerbshinweise, lokalen Spieltag und Anstoßzeit mit maximal 15 Minuten Abweichung. Mehrdeutige Zuordnungen bleiben ohne Zusatzdaten. [OpenLigaDB API](https://api.openligadb.de/index.html) · [Datenlizenz ODbL 1.0](https://openligadb.de/lizenz)
+- Die App speichert Saisonabfragen lokal und prüft bei relevanten laufenden Spielen im Vordergrund die Änderungszeit des jeweiligen Spieltags. Erst bei Änderung lädt sie den Spieltag erneut. Ein bestätigter Endstand erscheint als „Beendet“. Gemeldete Zwischen- und Halbzeitstände erscheinen mit entsprechender Kennzeichnung. Die API enthält keine laufende Spieluhr. Die App startet im Player keine Abrufe.
+- Ausgewählte Vereins- und Wettbewerbslogos liegen als kleine lokale Dateien vor. Ihre Wikimedia-Dateiseiten kennzeichnen sie als einfache gemeinfreie Logos. Die App nutzt sie zur Identifizierung der Teams und Wettbewerbe. Markenrechte bleiben bei den jeweiligen Inhabern. Die generischen Sportillustrationen werden in der App gezeichnet. Bildquellen stehen in den Drittanbieterhinweisen.
+- Der kostenlose Tarif von football-data.org liefert verzögerte Ergebnisse und benötigt einen API-Schlüssel. TheSportsDB erlaubt den öffentlichen Testschlüssel zur Entwicklung und verlangt für App-Store-Veröffentlichungen einen Tarif. Beide Anbieter behandeln Bildrechte separat. [football-data.org](https://www.football-data.org/pricing) · [TheSportsDB](https://www.thesportsdb.com/docs_terms_of_use.php)
+
+Lizenztexte und Quellenzuordnungen sind in [app/src/main/assets/licenses](app/src/main/assets/licenses) und in der APK enthalten.
+
+## Build
+
+JDK 17 und Android SDK 36 werden benötigt. `ANDROID_HOME` zeigt auf das SDK. Der Gradle Wrapper lädt die gepinnte Gradle-Version.
+
+```sh
+./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug
+```
+
+Die Debug-APK ist direkt installierbar. Der Gradle-Release-Build ist unsigniert. Die mitgelieferte APK ist ein Release-Build mit deaktiviertem Debugging und lokalem Android-Testschlüssel.
+
+## Für den ursprünglichen Prototyp geprüfte Grundlagen
+
+| Projekt | Technischer Befund und Entscheidung |
+| --- | --- |
+| [Rhenium](https://github.com/smolcars/rhenium/tree/a9798bb) | Brave/Chromium für TV mit Shields und TV-Zeiger. MPL 2.0 mit Upstream-Lizenzen. Komplette eigene Browser-Engine und großer Linux-Build mit Nix. |
+| [WishyBrowser](https://github.com/wishissue/WishyBrowser/tree/5e7671a) | System-WebView, TV-Zeiger, Host-Filter und Dokumentstart-Skripte. GPL v3. Mehr Browser- und Compose-Oberfläche als für eine Einseiten-App nötig. |
+| [AxTVBrowser](https://github.com/polite0803/AxTVBrowser/tree/4955fa2) | TV-Bro-Fork mit wahlweise System-WebView oder GeckoView, Werbefilter und Player. Modifizierte Binärdistributionen unterliegen der TV-Bro-Lizenz mit Vorgaben zu Branding und einem sichtbaren Herkunftshinweis. |
+| [Orbit](https://github.com/egeeuzun/orbit/tree/af58989) | System-WebView mit Brave `adblock-rust` per JNI und uBlock-Filtern. Die README nennt MPL 2.0 für Orbit und den Motor. Die native Integration bringt ABI-spezifische Bibliotheken und eine zusätzliche Build-Toolchain mit. |
+| [Luna Browser](https://github.com/newhalo/luna-browser/tree/3833506) | System-WebView, TV-Zeiger und Filterparser in Kotlin unter MIT. Übernommen sind der Filterparser, der Filterkern und das Prinzip der Zeigerereignisse. |
+| [TV Akhi](https://github.com/halgurdh/tv-akhi/tree/fd58b13) | TV-Bro-Fork mit uBlock-kompatiblem Blocking. Der öffentliche Checkout benötigt für den Build ein privates Submodul mit dem Filterkern und weiteren Funktionen. |
+

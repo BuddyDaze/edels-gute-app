@@ -1,0 +1,44 @@
+Edels Sport — Drittanbieterhinweise
+
+Luna Browser (newhalo/luna-browser, Revision 3833506)
+Copyright (c) 2026 Nguyen Anh Luan
+https://github.com/newhalo/luna-browser/tree/3833506
+MIT-Lizenz, siehe luna-mit.txt.
+FilterEngine.kt und FilterParser.kt stammen aus Luna Browser.
+Der Parser wurde um das Einlesen einzelner Zeilen mit optionaler Beschränkung
+auf Netzwerkregeln ergänzt. Reguläre Ausdrücke werden erst bei Bedarf
+kompiliert.
+
+EasyList und EasyPrivacy — The EasyList authors
+https://easylist.to/
+Version 202612051414, Commit b1fc06d3cbdaf626147f7cb13d3d049452615cce
+Unveränderte Listen, verwendet unter CC BY-SA 3.0 Unported.
+https://easylist.to/pages/licence.html
+Lizenztext in easylist-cc-by-sa-3.0.txt.
+
+AndroidX WebKit, AndroidX Media3 und Kotlin Standardbibliothek
+https://developer.android.com/jetpack/androidx/releases/webkit
+https://developer.android.com/jetpack/androidx/releases/media3
+https://github.com/JetBrains/kotlin
+Apache License 2.0, siehe apache-2.0.txt.
+
+OpenLigaDB — Spielansetzungen und Ergebnisse
+https://www.openligadb.de/
+Open Database License (ODbL) 1.0
+https://opendatacommons.org/licenses/odbl/1-0/
+In der App angezeigte Zuordnungen und Ergebnisse basieren auf den API-Daten.
+
+Wikimedia Commons — lokal gespeicherte Vereins- und Wettbewerbslogos
+Die Dateiseiten führen diese Grafiken als PD-textlogo. Die SVG-Dateien
+wurden für Android verkleinert und als PNG gerastert. Die Logos dienen
+der Identifizierung. Markenrechte bleiben bei den jeweiligen Inhabern.
+https://commons.wikimedia.org/wiki/File:FC_Schalke_04_Logo.svg
+https://commons.wikimedia.org/wiki/File:Borussia_Dortmund_logo.svg
+https://commons.wikimedia.org/wiki/File:Hamburger_SV_logo.svg
+https://commons.wikimedia.org/wiki/File:SV-Werder-Bremen-Logo.svg
+https://commons.wikimedia.org/wiki/File:Borussia_M%C3%B6nchengladbach_logo.svg
+https://commons.wikimedia.org/wiki/File:1._FC_Union_Berlin_Logo.svg
+https://commons.wikimedia.org/wiki/File:VfB_Stuttgart_Logo.svg
+https://commons.wikimedia.org/wiki/File:Bundesliga_logo.svg
+https://commons.wikimedia.org/wiki/File:2._Bundesliga_Wordmark.svg
+https://commons.wikimedia.org/wiki/File:DFB-Pokal_Wordmark.svg

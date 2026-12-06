@@ -1,0 +1,5 @@
+! Required assets of the public CryptPad embed that match generic tracking rules.
+@@|https://cryptpad.fr/api/config?
+@@|https://cryptpad.fr/api/instance?
+@@|https://cryptpad.fr/api/broadcast?
+@@|https://cryptpad.fr/common/translations/messages.json?
