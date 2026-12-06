@@ -19,4 +19,11 @@ class SportEventTest {
         assertEquals(Sport.OTHER, SportEvent.from(event("Conference League")).sport)
         assertEquals(Sport.HANDBALL, SportEvent.from(event("Team A - Team B", "Handball")).sport)
     }
+
+    @Test fun bundledCrestsResolveForProgrammeAndProviderNames() {
+        assertEquals(Crest.DARMSTADT, crestFor("Darmstadt"))
+        assertEquals(Crest.WOLFSBURG, crestFor("VfL Wolfsburg"))
+        assertEquals(Crest.HEIDENHEIM, crestFor("1. FC Heidenheim 1846"))
+        assertEquals(Crest.MAGDEBURG, crestFor("Magdeburg"))
+    }
 }

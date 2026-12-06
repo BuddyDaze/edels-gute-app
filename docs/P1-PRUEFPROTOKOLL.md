@@ -37,6 +37,6 @@ Die Emulatorprüfung umfasst D-Pad-Navigation, Fokus-Rückkehr und Programm- und
 
 ## Freigabepunkte
 
-- Der echte Chromecast war während der Emulatorabnahme in Benutzung. Der vergleichende Messlauf auf realer Hardware für Kaltstart, erstes Bild, Rebuffering, P95-Frames, Speicher und Netzlast steht aus. Die ARD-Stichprobe ist ein Funktionsnachweis aus dem Emulator.
+- Die [Leistungsmessung auf dem Chromecast](P1-CHROMECAST-LEISTUNG.md) erfasst App- und Playerstart, UI-Frames, Präsentationsabstände und PSS. Der gemessene Vorschau-Build liegt bei Startzeiten und Speicher während der Wiedergabe hinter der Referenz. Netzlast bleibt separat zu messen.
 - Produktionsfreigaben für zusätzliche Medien- und Bildquellen, belastbare Daten für fehlende Logos und Live-Uhren sowie die konkrete TV-Gerätematrix bleiben offen.
 - `app/` und die Android-Builddateien im Projektstamm stimmen mit `v0.2.3` überein. Build und Lint von 0.2.3 liefen im eigenen Build durch. Beide Pakete sind parallel installiert. Nach einem Kaltstart zeigte 0.2.3 die Startseite mit dem Sendeplaneinstieg. APK-Prüfsumme und Installationsdaten von 0.2.3 stimmen mit dem Zustand vor der Preview-Installation überein.

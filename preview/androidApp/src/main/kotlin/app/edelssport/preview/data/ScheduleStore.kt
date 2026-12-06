@@ -23,8 +23,15 @@ internal class ScheduleStore(context: Context) {
             .filter { it.isNotBlank() && it.length <= 300 }
     }.getOrDefault(emptyList())
 
-    fun storeSenders(senders: List<String>) {
-        if (senders.isNotEmpty()) preferences.edit().putString("senders", JSONArray(senders).toString()).apply()
+    fun readSenderDirectoryTime(): Instant? = runCatching {
+        preferences.getLong("sendersCheckedAt", 0).takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds)
+    }.getOrNull()
+
+    fun storeSenders(senders: List<String>, checkedAt: Instant) {
+        if (senders.isNotEmpty()) {
+            preferences.edit().putString("senders", JSONArray(senders).toString())
+                .putLong("sendersCheckedAt", checkedAt.toEpochMilliseconds()).apply()
+        }
     }
 
     fun replace(rows: List<List<String>>, previous: Programme?, now: Instant): Programme? {

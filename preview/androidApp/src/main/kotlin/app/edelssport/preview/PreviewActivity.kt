@@ -83,7 +83,11 @@ class PreviewActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         store = ScheduleStore(this)
         sports = OpenLigaDb(this)
-        data = ProgrammeState(programme = store.read(), senders = store.readSenders())
+        data = ProgrammeState(
+            programme = store.read(),
+            senders = store.readSenders(),
+            senderDirectoryCheckedAt = store.readSenderDirectoryTime(),
+        )
         screen = FrameLayout(this).apply { setBackgroundColor(PREVIEW_BACKGROUND) }
         home = ComposeView(this).apply {
             setContent {
@@ -127,8 +131,9 @@ class PreviewActivity : ComponentActivity() {
                 if (request != generation || isDestroyed) return@runOnUiThread
                 val source = result.getOrNull()
                 source?.senders?.takeIf(List<String>::isNotEmpty)?.let {
-                    store.storeSenders(it)
-                    data = data.copy(senders = it)
+                    val checkedAt = Clock.System.now()
+                    store.storeSenders(it, checkedAt)
+                    data = data.copy(senders = it, senderDirectoryCheckedAt = checkedAt)
                 }
                 val embed = source?.embed
                 if (embed == null || protection == null) {

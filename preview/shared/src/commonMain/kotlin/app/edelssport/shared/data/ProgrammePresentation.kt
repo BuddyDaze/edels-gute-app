@@ -47,6 +47,7 @@ data class ProgrammeState(
     val senders: List<String> = emptyList(),
     val matches: Map<String, SportMatch> = emptyMap(),
     val refreshFailed: Boolean = false,
+    val senderDirectoryCheckedAt: Instant? = null,
 ) {
     fun scheduleStatus(now: Instant): ScheduleStatus = when {
         programme != null && (refreshFailed || programme.savedAt + 10.minutes < now) -> ScheduleStatus.STORED

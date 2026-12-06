@@ -93,7 +93,7 @@ private val clubAliases = mapOf(
 
 fun clubKey(value: String): String = searchText(value).replace(" ", "").let { clubAliases[it] ?: it }
 
-enum class Crest { SCHALKE, DORTMUND, HSV, WERDER, GLADBACH, UNION, STUTTGART }
+enum class Crest { SCHALKE, DORTMUND, HSV, WERDER, GLADBACH, UNION, STUTTGART, DARMSTADT, WOLFSBURG, HEIDENHEIM, MAGDEBURG }
 
 fun crestFor(value: String): Crest? = when (clubKey(value)) {
     "fcschalke04" -> Crest.SCHALKE
@@ -103,5 +103,9 @@ fun crestFor(value: String): Crest? = when (clubKey(value)) {
     "borussiamonchengladbach", "gladbach" -> Crest.GLADBACH
     "1fcunionberlin", "unionberlin" -> Crest.UNION
     "vfbstuttgart", "stuttgart" -> Crest.STUTTGART
+    "svdarmstadt98", "darmstadt98" -> Crest.DARMSTADT
+    "vflwolfsburg", "wolfsburg" -> Crest.WOLFSBURG
+    "1fcheidenheim1846", "1fcheidenheim", "fcheidenheim", "heidenheim" -> Crest.HEIDENHEIM
+    "1fcmagdeburg", "fcmagdeburg", "magdeburg" -> Crest.MAGDEBURG
     else -> null
 }

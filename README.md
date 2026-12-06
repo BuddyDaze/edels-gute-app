@@ -54,7 +54,7 @@ Die Vorschau verwendet `app.edelssport.preview` und erscheint als **Edels Sport 
 adb -s TV_SERIAL install -r preview/androidApp/build/outputs/apk/debug/androidApp-debug.apk
 ```
 
-Das installierbare Artefakt liegt unter [dist/Edels-Sport-KMP-Preview-0.2.0.apk](dist/Edels-Sport-KMP-Preview-0.2.0.apk). Die Vorschau setzt Android 9 voraus. Ohne Netz zeigt sie einen zuvor gespeicherten Sendeplan. Der erste Build lädt fehlende Abhängigkeiten. Auf macOS mit Xcode baut folgender Aufruf je ein Framework für iOS-Geräte und den iOS-Simulator.
+Das aktuelle Artefakt liegt unter [dist/Edels-Sport-KMP-Preview-0.2.1.apk](dist/Edels-Sport-KMP-Preview-0.2.1.apk). Es ergänzt die vier Vereinswappen und den Stand der Senderliste. Die Vorschau setzt Android 9 voraus. Ohne Netz zeigt sie einen zuvor gespeicherten Sendeplan. Der erste Build lädt fehlende Abhängigkeiten. Auf macOS mit Xcode baut folgender Aufruf je ein Framework für iOS-Geräte und den iOS-Simulator.
 
 ```sh
 ./gradlew -p preview :shared:linkDebugFrameworkIosArm64 :shared:linkDebugFrameworkIosSimulatorArm64

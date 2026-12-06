@@ -22,6 +22,7 @@ private val berlin = ZoneId.of("Europe/Berlin")
 private val date = DateTimeFormatter.ofPattern("EEE, d. MMMM", Locale.GERMAN).withZone(berlin)
 private val clock = DateTimeFormatter.ofPattern("HH:mm", Locale.GERMAN).withZone(berlin)
 private val day = DateTimeFormatter.ofPattern("EEE", Locale.GERMAN).withZone(berlin)
+private val directoryTime = DateTimeFormatter.ofPattern("dd.MM., HH:mm", Locale.GERMAN).withZone(berlin)
 
 private fun Instant.javaInstant() = java.time.Instant.ofEpochSecond(epochSeconds, nanosecondsOfSecond.toLong())
 
@@ -110,7 +111,11 @@ internal fun ProgrammeState.tvHome(
         TvRow("airing", "Läuft gerade", airing.mapNotNull { card(it, true) }),
         TvRow("upcoming", "Demnächst", next.mapNotNull { card(it, false) }),
         TvRow("ended", "Beendet", ended.mapNotNull { card(it, true) }),
-        TvRow("stations", "Alle Sender", senders.map { TvCard("station:$it", it) }),
+        TvRow(
+            "stations", "Alle Sender", senders.map { TvCard("station:$it", it) },
+            senderDirectoryCheckedAt?.let { "Stand ${directoryTime.format(it.javaInstant())}" }
+                ?: "Stand unbekannt",
+        ),
     ).filter { it.cards.isNotEmpty() }
 
     return TvHomeState(

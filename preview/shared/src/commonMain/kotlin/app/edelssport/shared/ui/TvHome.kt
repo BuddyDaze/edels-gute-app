@@ -43,7 +43,7 @@ data class TvHomeState(
 )
 data class TvFilter(val id: String, val label: String, val icon: TvFilterIcon = TvFilterIcon.ALL)
 enum class TvFilterIcon { ALL, FOOTBALL, MOTORSPORT, HANDBALL, HOCKEY, DARTS, WINTER, AMERICAN_FOOTBALL, COMBAT, OTHER }
-data class TvRow(val id: String, val title: String, val cards: List<TvCard>)
+data class TvRow(val id: String, val title: String, val cards: List<TvCard>, val detail: String? = null)
 data class TvCard(
     val id: String,
     val title: String,
@@ -128,7 +128,11 @@ fun TvHomeScreen(
                 }
                 val stationRow = row.id == "stations"
                 Column(Modifier.padding(bottom = 24.dp)) {
-                    Label(row.title, Foreground, 20, FontWeight.Bold, Modifier.padding(start = side, bottom = 12.dp))
+                    Row(Modifier.fillMaxWidth().padding(start = side, end = side, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Label(row.title, Foreground, 20, FontWeight.Bold, Modifier.weight(1f))
+                        row.detail?.let { Label(it, Secondary, 13, FontWeight.Medium) }
+                    }
                     LazyRow(
                         state = horizontalState,
                         contentPadding = PaddingValues(horizontal = side, vertical = 4.dp),
@@ -319,7 +323,7 @@ private fun EventCard(
 private fun Team(team: TvTeam, modifier: Modifier, artwork: @Composable (String, Modifier) -> Unit) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-            if (team.artworkKey != null) artwork(team.artworkKey, Modifier.fillMaxSize())
+            if (team.artworkKey != null) ClubArtwork(team.artworkKey, Modifier.fillMaxSize(), artwork)
             else Box(Modifier.size(38.dp).clip(RoundedCornerShape(50)).background(Color(0xFF38383A)), contentAlignment = Alignment.Center) {
                 Label(team.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }, Foreground, 13, FontWeight.Bold)
             }
