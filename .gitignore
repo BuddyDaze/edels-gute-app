@@ -6,3 +6,7 @@ local.properties
 *.iml
 .DS_Store
 /dist/
+
+# Local tool state: personal permissions and the design hook cache
+.claude/settings.local.json
+.impeccable/
