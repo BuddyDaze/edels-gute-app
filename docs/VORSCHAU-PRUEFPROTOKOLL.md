@@ -1,4 +1,4 @@
-# Edels Sport · Plattformübergreifende Vorschauen
+# Edels Gute App · Plattformübergreifende Vorschauen
 
 Stand 7. Dezember 2026. Android 0.2.5-preview, macOS 1.0.4 und die ersten iOS- und Web-Hosts laufen in separaten Vorschau-Builds. Der Ausgangsstand `v0.2.3` ist weiterhin der Vergleichspunkt für Google TV. [Architekturplan](ARCHITEKTUR.md) · [P1-Prüfprotokoll](P1-PRUEFPROTOKOLL.md)
 
@@ -48,9 +48,10 @@ Die PWA öffnet HLS im HTML-Player, falls der Browser das Format direkt unterst�
 
 | Artefakt | SHA-256 |
 | --- | --- |
-| [Android 0.2.5-preview](../dist/Edels-Sport-KMP-Preview-0.2.5.apk) | `3334e6da68fad64bd395b5713f9f54e79177a030e6c746c05d96738ab523e4d2` |
-| [macOS 1.0.4](../dist/Edels-Sport-DAZN-Mac-1.0.4.dmg) | `7e1016dbc81b0c4b2a37395271447bff1c9baf2bd30e249aeb802f1728a5459d` |
-| [Web 0.1.0-preview](../dist/Edels-Sport-Web-Preview-0.1.0.zip) | `81612cd3440cc853fe5c55df38b73323641fb52090bdb0c8968c26995fa65a2a` |
+| [Android TV 0.2.3](../dist/Edels-Gute-App-0.2.3.apk) | `344f81c44ba245f82a0a6da5c6aa9dcb241e9af84300ae0a5e3c01596984646c` |
+| [Android 0.2.7-preview](../dist/Edels-Gute-App-Vorschau-0.2.7.apk) | `6a8e981e4352c1359e48a1d181961b8f79311606ffec620e886d7911def514c7` |
+| [macOS 1.0.8](../dist/Edels-Gute-App-Mac-1.0.8.dmg) | `b621825f576af674e4412afcb3aa4deaeb0713327986dace30009662bcdba12d` |
+| [Web 0.1.0-preview](../dist/Edels-Gute-App-Web-Vorschau-0.1.0.zip) | `642b3a6d4072ca51afc2d754b589e32e7cdb2ab0430ff8bb9a7c9a4457cb9764` |
 
 ## Reproduzierbare Buildprüfungen
 
@@ -100,6 +101,7 @@ Grundlage: FigCraft-Frame 10070 und die DS-Seiten, Critique mit `/impeccable`, d
 | 10 | Die leere Reihe „Gerade läuft keine Veranstaltung.“ hatte kein Design und war ein eigenmächtiger Kasten. | In FigCraft entworfen (Komponente „Leere Reihe“ 11515, Frame „Startseite TV · Nichts live“ 11519) und danach gebaut: gestrichelter Platzhalter bis zum rechten Sicherheitsrand, TV-Symbol, nicht fokussierbar. | `compare_design` gegen 11519: 3,6 %. Emulator mit Live-Plan um 10:03: Reihe erscheint, Fokus startet auf der ersten Kachel von „Demnächst“, Hoch springt über die leere Reihe zu den Chips. |
 | 11 | Tennis, Basketball und Radsport hatten keine Kachelmotive. | Drei Motive generiert (Codex-Bildgenerierung, Stil der vorhandenen Motive, ohne Schrift und Logos), als 640 × 360 JPG eingebunden und in FigCraft als Beispielkacheln gesetzt. | Emulator, Chip „Tennis“ mit Live-Plan: drei Kacheln „Tennis Next Gen ATP“ zeigen das Motiv. Tests 45/45, Lint 0 Fehler, Web, iOS und Desktop kompilieren. |
 | 12 | Der Sendeplan wurde auf dem Emulator stundenlang nicht aktualisiert. Ursache: Die Namensauflösung des Emulators hing, der Verzeichnisabruf (`HttpURLConnection`, deren Zeitlimits die Namensauflösung nicht abdecken) kehrte nie zurück. Damit blieb der Abruf als laufend markiert und es startete kein neuer Versuch. Ein von Chat oder Player abgebrochener Abruf wartete außerdem volle 5 Minuten. | Gemeinsame Regel `PlanRefresh`: Ein Versuch endet spätestens nach 60 s (Android über einen Wächter, macOS nach 90 s über eine Unterbrechung). Nach einem Fehlschlag folgen Wiederholungen nach 30 s, 1 min und 2 min, danach alle 5 min. Der Abruf läuft in eigenen Threads, damit ein hängender Aufruf weder Sportdaten noch den nächsten Versuch blockiert. Ein unterbrochener Abruf wird beim Zurückkehren sofort nachgeholt. Kommt das Netz nach Fehlschlägen zurück oder wird es wieder freigegeben, startet sofort ein Versuch. Die Logs nennen die Ursache und den nächsten Versuch. | Emulator ohne Namensauflösung: Zeitlimit nach genau 60 s, dann Versuche nach 30 s und 60 s. Die Kopfzeile zeigt „Gespeicherter Sendeplan · Stand 08.12., 02:25 · Aktualisierung fehlgeschlagen“, die App bleibt bedienbar. Chat während des Abrufs geöffnet: Abruf abgebrochen, nach dem Schließen neuer Versuch nach 4 s. Emulator mit Namensauflösung: 51 Sendungen nach 5,1 s, „Aktualisiert gerade eben“. Tests 52/52, Lint 0 Fehler, Web, iOS und Desktop kompilieren. |
+| 13 | Die Vorschau trug noch „Edels Sport“ als Namen, ein gelbes „E“ als Android-Symbol und auf dem Mac das Java-Standardsymbol; iOS hatte kein Symbol. Paket-IDs, Git-Autor und lokale Pfade verwiesen auf eine Person. | Produktname „Edels Gute App“ in App-Listen, Kopfzeile, Fenster, Web-Manifest und FigCraft (39 Kopfzeilen, Komponente „Marke“). Edelweiß-Symbol aus dem Vektor `edels_mark.xml`: Android-Launcher, TV-Banner 320 × 180 (Arimo Bold), macOS-`.icns` im Apple-Raster, iOS-AppIcon 1024 px. Paket-IDs `app.edelssport…`, neutraler Git-Autor, keine lokalen Pfade in Doku und Web-Bundle (Webpack-Plugin und Build-Prüfung). | Builds in `dist/` neu erzeugt und vollständig durchsucht (auch Inhalte von APK, JAR und Mac-App): keine Treffer außer Werbefilterregeln Dritter. Mac-App heißt „Edels Gute App“ mit eigenem Symbol. Tests 52/52, Lint 0 Fehler. |
 
 Automatisierte Tests: 48 gemeinsame JVM-Tests (neu: Senderreihenfolge, `seen` im Snapshot, Planzeile → Sendung, Kürzel, neue Sportarten, Wiederholungsregel des Planabrufs) und 4 Android-Unittests.
 

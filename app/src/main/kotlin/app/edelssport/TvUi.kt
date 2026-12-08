@@ -92,7 +92,7 @@ internal class HomeView(context: Context, private val open: (Tile) -> Unit, show
         page.setPadding(context.dp(38), context.dp(22), context.dp(38), context.dp(26))
         addView(page, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         val heading = context.column().apply {
-            addView(context.label("Edels Sport", 31, paper, true).apply { letterSpacing = -0.025f })
+            addView(context.label("Edels Gute App", 31, paper, true).apply { letterSpacing = -0.025f })
             addView(status, LinearLayout.LayoutParams(-1, context.dp(18)).apply { topMargin = context.dp(5) })
         }
         page.addView(LinearLayout(context).apply {

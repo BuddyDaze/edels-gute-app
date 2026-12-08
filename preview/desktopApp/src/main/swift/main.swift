@@ -51,7 +51,7 @@ private final class Host: NSObject, NSWindowDelegate {
         super.init()
         window.delegate = self
         window.backgroundColor = .black
-        window.title = request.title ?? request.sender ?? "Edels Sport"
+        window.title = request.title ?? request.sender ?? "Edels Gute App"
         if embedded, let frame = request.frame {
             // Cover the app's content area so the player looks embedded in it.
             place(frame)
@@ -282,7 +282,7 @@ private final class Host: NSObject, NSWindowDelegate {
         let main = NSMenu()
         let app = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Edels Sport beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Edels Gute App beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         app.submenu = appMenu
         let win = NSMenuItem()
         let winMenu = NSMenu(title: "Wiedergabe")

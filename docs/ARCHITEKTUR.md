@@ -1,8 +1,8 @@
-# Edels Sport · Zielarchitektur und Migrationsplan
+# Edels Gute App · Zielarchitektur und Migrationsplan
 
 **Fortgeschriebener Arbeitsstand · 7. Dezember 2026**
 
-Edels Sport bleibt eine lokal arbeitende App. **Kotlin Multiplatform (KMP) wird der gemeinsame Kern, Compose Multiplatform die gemeinsame UI-Basis.** Google TV bleibt der erste Releasepfad und erhält eine eigene TV-Navigation. Wiedergabe, Web-Rendering und App-Lebenszyklus bleiben plattformspezifisch. Auf macOS ist Compose Desktop bereits als Vorschau umgesetzt. Die eingebettete native Wiedergabe und die Umstellung des Sendeplan-Readers auf WebKit bleiben eigene Integrationsschritte. Eine eigene Serverinfrastruktur ist für diese Architektur optional und im ersten Release nicht vorgesehen.
+Edels Gute App bleibt eine lokal arbeitende App. **Kotlin Multiplatform (KMP) wird der gemeinsame Kern, Compose Multiplatform die gemeinsame UI-Basis.** Google TV bleibt der erste Releasepfad und erhält eine eigene TV-Navigation. Wiedergabe, Web-Rendering und App-Lebenszyklus bleiben plattformspezifisch. Auf macOS ist Compose Desktop bereits als Vorschau umgesetzt. Die eingebettete native Wiedergabe und die Umstellung des Sendeplan-Readers auf WebKit bleiben eigene Integrationsschritte. Eine eigene Serverinfrastruktur ist für diese Architektur optional und im ersten Release nicht vorgesehen.
 
 Die visuelle Referenz ist **B – DAZN · V2** mit dem überarbeiteten Fokus und den beim jeweiligen Wappen platzierten Mannschaftsnamen. Im [FigCraft-Dokument](<../Edels Sport – Product Design.figcraft>) sind der Startseiten-Frame `4254`, die Seite `V2 · Komponenten & Zustände` und die B-Frames auf `V2 · TV-Fokus` maßgeblich. Als Datenreferenz dient der Abgleich des Sendeplans vom 5. Dezember (Notiz „Edels Sport – Datenabdeckung V2“ im FigCraft-Arbeitsordner, nicht im Repository). Er dokumentiert tatsächliche Abdeckung und unzuverlässige Live-Minuten. Mobile und Desktop erhalten eigene Layouts im selben Designsystem.
 
@@ -40,7 +40,7 @@ Die visuelle Referenz ist **B – DAZN · V2** mit dem überarbeiteten Fokus und
 
 ## 1. Bestand und Übernahmestrategie
 
-Der Projektordner enthält ein Android-App-Modul mit Kotlin 2.2.21, AGP 8.13.2, Gradle 8.14.3, SDK 36 und `minSdk 28`. Der Leanback-Launcher und das Pflichtmerkmal im Manifest beschränken den bisherigen Build auf TV. Die UI basiert auf Android Views. `MainActivity` koordiniert derzeit Abruf, Cache, Formatierung, Navigation und Wiedergabe. Die vorhandene [APK 0.2.3](../dist/Edels-Sport-0.2.3.apk) bleibt der Referenz- und Wiederherstellungspunkt. [Build](../app/build.gradle) · [Manifest](../app/src/main/AndroidManifest.xml)
+Der Projektordner enthält ein Android-App-Modul mit Kotlin 2.2.21, AGP 8.13.2, Gradle 8.14.3, SDK 36 und `minSdk 28`. Der Leanback-Launcher und das Pflichtmerkmal im Manifest beschränken den bisherigen Build auf TV. Die UI basiert auf Android Views. `MainActivity` koordiniert derzeit Abruf, Cache, Formatierung, Navigation und Wiedergabe. Die vorhandene [APK 0.2.3](../dist/Edels-Gute-App-0.2.3.apk) bleibt der Referenz- und Wiederherstellungspunkt. [Build](../app/build.gradle) · [Manifest](../app/src/main/AndroidManifest.xml)
 
 | Bestand | Übernahme | Konkreter Prüfpunkt |
 | --- | --- | --- |

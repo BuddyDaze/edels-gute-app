@@ -46,7 +46,7 @@ fun TouchHomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     artwork("edels_mark", Modifier.size(28.dp))
                     Spacer(Modifier.width(10.dp))
-                    Label("Edels Sport", Foreground, 22, FontWeight.Bold)
+                    Label("Edels Gute App", Foreground, 22, FontWeight.Bold)
                 }
                 Label(if (state.clockLabel.isEmpty()) state.dateLabel else "${state.dateLabel} | ${state.clockLabel}", Foreground, 18, FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -212,7 +212,7 @@ fun TvHomeScreen(
                     Row(Modifier.padding(horizontal = side).fillMaxWidth().height(headerHeight), verticalAlignment = Alignment.Top) {
                         artwork("edels_mark", Modifier.size(26.dp))
                         Spacer(Modifier.width(7.5.dp))
-                        Label("Edels Sport", Foreground, 20, FontWeight.Bold)
+                        Label("Edels Gute App", Foreground, 20, FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         // The design's boxes: date line 15 dp, TV/Stand line 12 dp, 4 dp apart. Text keeps its natural
                         // height inside them, so the font's ascent and descent do not make the header taller than 31 dp.

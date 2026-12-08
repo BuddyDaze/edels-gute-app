@@ -156,7 +156,7 @@ internal class OpenLigaDb(context: Context) {
     private fun readRows(path: String) = objects(JSONArray(request(path, 2_500_000)))
 
     private fun request(path: String, limit: Int) =
-        fetchBytes("https://api.openligadb.de/$path", limit, "EdelsSport/0.2.3 (app.edelssport)").decodeToString()
+        fetchBytes("https://api.openligadb.de/$path", limit, "EdelsGuteApp/0.2.3 (app.edelssport)").decodeToString()
 
     private fun attempt(action: () -> Unit) {
         runCatching(action).onFailure { Log.w("EdelsSport", "OpenLigaDB update", it) }

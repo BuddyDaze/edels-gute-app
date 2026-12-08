@@ -86,7 +86,7 @@ fun main() = application {
     DisposableEffect(host) { onDispose { host.close() } }
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Edels Sport – DAZN",
+        title = "Edels Gute App",
         state = rememberWindowState(size = DpSize(1280.dp, 720.dp)),
         onPreviewKeyEvent = { event ->
             when {

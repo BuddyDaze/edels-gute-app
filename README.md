@@ -1,16 +1,16 @@
-# Edels Sport für Google TV
+# Edels Gute App für Google TV
 
 Native Live-TV-Mediathek für Android TV und Google TV ab Android 9. Das Programm stammt ausschließlich aus der tatsächlich gerenderten öffentlichen CryptPad-Tabelle von Edels Sport. Die Senderliste wird aus den Player-Links unterhalb der Tabelle gelesen.
 
 ## Installation und Bedienung
 
-Die signierte APK liegt unter [dist/Edels-Sport-0.2.3.apk](dist/Edels-Sport-0.2.3.apk). Bei einem bereits per ADB verbundenen Fernseher zeigt `adb devices` die Seriennummer für `TV_SERIAL`.
+Die signierte APK liegt unter [dist/Edels-Gute-App-0.2.3.apk](dist/Edels-Gute-App-0.2.3.apk). Bei einem bereits per ADB verbundenen Fernseher zeigt `adb devices` die Seriennummer für `TV_SERIAL`.
 
 ```sh
-adb -s TV_SERIAL install -r dist/Edels-Sport-0.2.3.apk
+adb -s TV_SERIAL install -r dist/Edels-Gute-App-0.2.3.apk
 ```
 
-Danach **Edels Sport** in der App-Liste öffnen. ↑/↓ wechselt zwischen den Reihen, ←/→ wählt eine Kachel. **OK** auf einer Veranstaltung öffnet den zugeordneten Originalplayer. Im nativen Senderplayer pausiert **OK** oder spielt weiter. Neben **Sendeplan** öffnet **Chat** den öffentlichen Sportchat in einer eigenen TV-Ansicht. **Zurück** beendet die Wiedergabe und setzt den Fokus auf die zuletzt ausgewählte Kachel.
+Danach **Edels Gute App** in der App-Liste öffnen. ↑/↓ wechselt zwischen den Reihen, ←/→ wählt eine Kachel. **OK** auf einer Veranstaltung öffnet den zugeordneten Originalplayer. Im nativen Senderplayer pausiert **OK** oder spielt weiter. Neben **Sendeplan** öffnet **Chat** den öffentlichen Sportchat in einer eigenen TV-Ansicht. **Zurück** beendet die Wiedergabe und setzt den Fokus auf die zuletzt ausgewählte Kachel.
 
 ## Oberfläche und Originalplayer
 
@@ -51,18 +51,18 @@ Die Builds unter `preview/` teilen Sendeplanregeln, Kartendarstellung, Design-To
 
 ### Google TV, Fire OS und Android Mobile
 
-[Edels Sport KMP Preview 0.2.7](dist/Edels-Sport-KMP-Preview-0.2.7.apk) installiert sich als **Edels Sport Vorschau** mit der Paket-ID `app.edelssport.preview`. Fernsehgeräte öffnen das D-Pad-Layout. Android Mobile öffnet das Touch-Raster. ARD und ZDF verwenden Media3. Weitere veröffentlichte Sender verwenden den Originalplayer in der WebView. Der Vorschau-Release ist minifiziert und mit dem lokalen Testschlüssel signiert. Mindestversion ist Android 9.
+[Edels Gute App Vorschau 0.2.7](dist/Edels-Gute-App-Vorschau-0.2.7.apk) installiert sich als **Edels Gute App Vorschau** mit der Paket-ID `app.edelssport.preview`. Fernsehgeräte öffnen das D-Pad-Layout. Android Mobile öffnet das Touch-Raster. ARD und ZDF verwenden Media3. Weitere veröffentlichte Sender verwenden den Originalplayer in der WebView. Der Vorschau-Release ist minifiziert und mit dem lokalen Testschlüssel signiert. Mindestversion ist Android 9.
 
 ```sh
 ./gradlew -p preview :androidApp:assembleRelease :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:jvmTest
 adb -s DEVICE_SERIAL install -r preview/androidApp/build/outputs/apk/release/androidApp-release.apk
 ```
 
-Der lokale Referenzstand `v0.2.3` ist unter [dist/baseline-0.2.3/](dist/baseline-0.2.3/) als signierte APK, Git-Bundle und `SHA256SUMS` gesichert.
+Der lokale Referenzstand ist als Git-Tag `v0.2.3` gesichert, die signierte APK liegt unter [dist/Edels-Gute-App-0.2.3.apk](dist/Edels-Gute-App-0.2.3.apk).
 
 ### macOS
 
-[Edels Sport Mac 1.0.8](dist/Edels-Sport-DAZN-Mac-1.0.8.dmg) ist die lokale Vorschau für Apple Silicon ab macOS 13. Direkte HLS-Routen verwenden AVPlayer, veröffentlichte Player und der Chat verwenden WebKit. Für den laufenden CryptPad-Abruf braucht die App lokal Chrome, Brave oder Chromium. Ein gespeicherter Plan ist auch offline lesbar.
+[Edels Gute App Mac 1.0.8](dist/Edels-Gute-App-Mac-1.0.8.dmg) ist die lokale Vorschau für Apple Silicon ab macOS 13. Direkte HLS-Routen verwenden AVPlayer, veröffentlichte Player und der Chat verwenden WebKit. Für den laufenden CryptPad-Abruf braucht die App lokal Chrome, Brave oder Chromium. Ein gespeicherter Plan ist auch offline lesbar.
 
 ```sh
 ./gradlew -p preview :desktopApp:run
@@ -83,7 +83,7 @@ xcodebuild -project preview/iosApp/EdelsSportPreview.xcodeproj \
 
 ### Web / PWA
 
-Die [statische Web-Vorschau](dist/Edels-Sport-Web-Preview-0.1.0.zip) ist für Cloudflare Pages vorbereitet. Der Release-Build liefert HTML, Wasm, Ressourcen, Manifest und Service Worker. Nach dem ersten erfolgreichen Onlinebesuch lassen sich App und gespeicherter Plan offline öffnen.
+Die [statische Web-Vorschau](dist/Edels-Gute-App-Web-Vorschau-0.1.0.zip) ist für Cloudflare Pages vorbereitet. Der Release-Build liefert HTML, Wasm, Ressourcen, Manifest und Service Worker. Nach dem ersten erfolgreichen Onlinebesuch lassen sich App und gespeicherter Plan offline öffnen.
 
 ```sh
 ./gradlew -p preview :webApp:wasmJsBrowserDistribution

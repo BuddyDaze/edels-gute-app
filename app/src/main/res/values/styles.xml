@@ -4,5 +4,5 @@
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
-    <string name="app_name">Edels Sport</string>
+    <string name="app_name">Edels Gute App</string>
 </resources>

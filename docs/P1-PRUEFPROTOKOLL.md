@@ -1,4 +1,4 @@
-# Edels Sport · P1 in der KMP-Vorschau
+# Edels Gute App · P1 in der KMP-Vorschau
 
 Stand 6. Dezember 2026. **KMP-Vorschau 0.2.0** läuft als `app.edelssport.preview` parallel zur Referenz `app.edelssport` (0.2.3). Android-Build und Freigabe der Vorschau sind vom Bestandsmodul getrennt.
 

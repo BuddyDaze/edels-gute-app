@@ -86,7 +86,7 @@ tasks.withType<JavaExec>().configureEach {
     }
 }
 
-val macPackageName = "Edels Sport DAZN"
+val macPackageName = "Edels Gute App"
 
 tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(buildAppleHost) }
 
@@ -115,6 +115,7 @@ compose.desktop {
             packageVersion = "1.0.8"
             macOS {
                 bundleID = "app.edelssport.desktop"
+                iconFile.set(project.file("icons/EdelsGuteApp.icns"))
                 minimumSystemVersion = supportedMacVersion
             }
         }

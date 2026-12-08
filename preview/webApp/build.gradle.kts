@@ -27,8 +27,13 @@ kotlin {
 
 // Cache the complete release, including hashed Wasm and shared artwork, after the first online visit.
 tasks.matching { it.name == "wasmJsBrowserDistribution" }.configureEach {
+    // A release must not carry the local folder path (see webpack.config.d/neutral-build-path.js).
+    val localPath = rootDir.absolutePath
     doLast {
         val distribution = layout.buildDirectory.dir("dist/wasmJs/productionExecutable").get().asFile
+        distribution.walkTopDown().filter { it.isFile && it.extension in setOf("js", "mjs", "html", "webmanifest") }.forEach {
+            check(localPath !in it.readText()) { "${it.name} contains the local build path." }
+        }
         val files = distribution.walkTopDown().filter { it.isFile }.map { it.relativeTo(distribution).invariantSeparatorsPath }
             .filter { it != "offline-assets.js" && it != "_headers" && it != "schedule.json" && !it.endsWith(".map") }
             .sorted().toList()

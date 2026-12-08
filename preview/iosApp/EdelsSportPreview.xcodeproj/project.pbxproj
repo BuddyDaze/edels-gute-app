@@ -24,7 +24,7 @@
         };
         D00000000000000000000003 = {
             isa = PBXGroup;
-            children = (D00000000000000000000011, D00000000000000000000012, D00000000000000000000025, D00000000000000000000004);
+            children = (D00000000000000000000011, D00000000000000000000012, D00000000000000000000016, D00000000000000000000025, D00000000000000000000004);
             sourceTree = "<group>";
         };
         D00000000000000000000004 = {
@@ -36,7 +36,7 @@
         D00000000000000000000005 = {
             isa = PBXNativeTarget;
             buildConfigurationList = D00000000000000000000006;
-            buildPhases = (D00000000000000000000031, D00000000000000000000032, D00000000000000000000033);
+            buildPhases = (D00000000000000000000031, D00000000000000000000032, D00000000000000000000034, D00000000000000000000033);
             buildRules = ();
             dependencies = ();
             name = EdelsSportPreview;
@@ -55,6 +55,8 @@
         D00000000000000000000013 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = EdelsSportPreview.app; sourceTree = BUILT_PRODUCTS_DIR; };
         D00000000000000000000014 = { isa = PBXBuildFile; fileRef = D00000000000000000000011; };
         D00000000000000000000015 = { isa = PBXBuildFile; fileRef = D00000000000000000000012; };
+        D00000000000000000000016 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        D00000000000000000000017 = { isa = PBXBuildFile; fileRef = D00000000000000000000016; };
         D00000000000000000000021 = { isa = XCBuildConfiguration; baseConfigurationReference = D00000000000000000000025; buildSettings = {}; name = Debug; };
         D00000000000000000000022 = { isa = XCBuildConfiguration; baseConfigurationReference = D00000000000000000000025; buildSettings = {}; name = Release; };
         D00000000000000000000023 = { isa = XCBuildConfiguration; buildSettings = { SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
@@ -74,6 +76,12 @@
             isa = PBXSourcesBuildPhase;
             buildActionMask = 2147483647;
             files = (D00000000000000000000014, D00000000000000000000015);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        D00000000000000000000034 = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (D00000000000000000000017);
             runOnlyForDeploymentPostprocessing = 0;
         };
         D00000000000000000000033 = {
