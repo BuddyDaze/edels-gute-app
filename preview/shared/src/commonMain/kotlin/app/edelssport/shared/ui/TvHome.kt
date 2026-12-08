@@ -255,6 +255,13 @@ fun TvHomeScreen(
                     key(row.id) {
                         val station = row.id == "stations"
                         val horizontalState = rememberLazyListState()
+                        val laneStart = remember { LaneStart() }
+                        val firstCardId = row.cards.firstOrNull()?.id
+                        // Runs before the lane is measured with the new cards, so a reset never shows a frame off its start.
+                        SideEffect {
+                            val atStart = horizontalState.firstVisibleItemIndex == 0 && horizontalState.firstVisibleItemScrollOffset == 0
+                            if (laneStart.keepAtStart(firstCardId, atStart)) horizontalState.requestScrollToItem(0)
+                        }
                         val target = row.cards.indexOfFirst { it.id == state.focusedCardId }
                         LaunchedEffect(state.restoreFocusToken) {
                             if (target < 0) return@LaunchedEffect
@@ -288,7 +295,7 @@ fun TvHomeScreen(
                                     }
                                 }
                             } else LazyRow(
-                                modifier = Modifier.fillMaxWidth().horizontalLane(),
+                                modifier = Modifier.fillMaxWidth().onFocusChanged { laneStart.focused = it.hasFocus }.horizontalLane(),
                                 state = horizontalState,
                                 contentPadding = PaddingValues(horizontal = side),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -468,6 +475,27 @@ private fun Modifier.horizontalLane(): Modifier = focusProperties {
         if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange()
     }
 }.focusRestorer()
+
+/**
+ * Keeps a lane on its first card when cards are sorted in front of it. A LazyRow holds its position on the key of the
+ * first visible card, so the station order changing with the first plan would leave "Alle Sender" a tile or more past
+ * its start. A lane at its start that has no focus goes back to the new first card; a lane the viewer is in, or has
+ * scrolled, stays with their card.
+ */
+internal class LaneStart {
+    /** Whether a card in the lane has focus; set from the lane's focus events. */
+    var focused = false
+    private var known = false
+    private var firstCardId: String? = null
+
+    /** Records the lane's first card; true when the lane must be put back at its first card. */
+    fun keepAtStart(firstCardId: String?, atStart: Boolean): Boolean {
+        val moved = known && firstCardId != this.firstCardId
+        known = true
+        this.firstCardId = firstCardId
+        return moved && atStart && !focused
+    }
+}
 
 @Composable
 internal fun FilterChip(filter: TvFilter, selected: Boolean, height: Dp, onClick: () -> Unit) {
