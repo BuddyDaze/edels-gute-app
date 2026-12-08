@@ -1,5 +1,6 @@
 package app.edelssport.desktop
 
+import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.runtime.*
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.unit.DpSize
@@ -13,9 +14,12 @@ import app.edelssport.shared.data.planRetryDelay
 import app.edelssport.shared.data.record
 import app.edelssport.shared.playback.PlaybackRoute
 import app.edelssport.shared.playback.selection
-import app.edelssport.shared.ui.BundledImage
-import app.edelssport.shared.ui.ScheduleScreen
-import app.edelssport.shared.ui.TvHomeScreen
+import app.edelssport.shared.ui.AppSection
+import app.edelssport.shared.ui.PlatformFamily
+import app.edelssport.shared.ui.PlatformHomeScreen
+import app.edelssport.shared.ui.PlatformScaffold
+import app.edelssport.shared.ui.PlatformScheduleScreen
+import app.edelssport.shared.ui.scheduleBoard
 import app.edelssport.shared.ui.tvHome
 import app.edelssport.shared.updatedProgramme
 import kotlinx.coroutines.Dispatchers
@@ -98,10 +102,19 @@ fun main() = application {
             }
         },
     ) {
+        // FigCraft "macOS · Titelleiste": the app's own 52 pt bar runs under the window buttons, without a title.
+        remember(window) {
+            window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
+            window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
+            window.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
+        }
         DisposableEffect(window) {
+            // Players open below the title bar, so its buttons and the Sendeplan chip stay in reach.
             host.frame = {
                 val pane = window.contentPane
-                if (pane.isShowing) pane.locationOnScreen.let { listOf(it.x, it.y, pane.width, pane.height) } else null
+                if (pane.isShowing) pane.locationOnScreen.let {
+                    listOf(it.x, it.y + TITLE_BAR, pane.width, (pane.height - TITLE_BAR).coerceAtLeast(0))
+                } else null
             }
             host.onClosed = { window.toFront(); window.requestFocus() }
             val listener = object : java.awt.event.ComponentAdapter() {
@@ -148,24 +161,35 @@ fun main() = application {
                 }
             }.exceptionOrNull()?.let { "Wiedergabe derzeit nicht verfügbar." }
         }
-        if (keys.scheduleOpen) {
-            ScheduleScreen(data, now, { keys.scheduleOpen = false }, onPlay = play)
-        } else {
-            val board = remember(data, now, filter) { data.tvHome(now, filter) }
-            TvHomeScreen(
-                state = board.copy(message = actionError ?: board.message),
-                onFilterSelected = { filter = it; actionError = null },
-                onCardSelected = play,
-                onCardFocused = {},
-                artwork = { key, modifier -> BundledImage(key, modifier) },
-                onSchedule = { keys.scheduleOpen = true },
-                onRetry = { keys.refresh++ },
-                wrapRows = true,
-                onChat = {
-                    actionError = runCatching { host.open("chat", "Sportchat") }.exceptionOrNull()
-                        ?.let { "Sportchat derzeit nicht verfügbar." }
-                },
-            )
+        val board = remember(data, now, filter) { data.tvHome(now, filter) }
+        PlatformScaffold(
+            family = PlatformFamily.MAC,
+            section = if (keys.scheduleOpen) AppSection.SCHEDULE else AppSection.PROGRAMME,
+            status = actionError ?: board.message ?: board.updatedLabel,
+            onSection = { keys.scheduleOpen = it == AppSection.SCHEDULE },
+            onChat = {
+                actionError = runCatching { host.open("chat", "Sportchat") }.exceptionOrNull()
+                    ?.let { "Sportchat derzeit nicht verfügbar." }
+            },
+            // The window buttons take 20 pt margin and 64 pt; the mark follows 12 pt after them.
+            titleBarInset = 76.dp,
+            dragArea = { bar -> WindowDraggableArea { bar() } },
+        ) { metrics ->
+            if (keys.scheduleOpen) {
+                val plan = remember(data, now) { data.scheduleBoard(now) }
+                PlatformScheduleScreen(plan, metrics, onPlay = play)
+            } else {
+                PlatformHomeScreen(
+                    state = board,
+                    metrics = metrics,
+                    onFilterSelected = { filter = it; actionError = null },
+                    onCardSelected = play,
+                    onRetry = { keys.refresh++ },
+                )
+            }
         }
     }
 }
+
+/** Height of the app's title bar in points (FigCraft 104 px @2x). */
+private const val TITLE_BAR = 52

@@ -37,6 +37,8 @@ fun main(args: Array<String>) {
         rows = frame10070.rows.map { if (it.id == "airing") it.copy(cards = emptyList(), emptyText = "Gerade läuft keine Veranstaltung.") else it },
         focusedCardId = "barcelona",
     ))
+    // FigCraft "Plattformen · Startseite" and "Plattformen · Sendeplan": Mac, web, iPad, iPhone and Android.
+    renderPlatforms(out)
     // Skiko and the resource loader can leave non-daemon threads behind; once they kept the Gradle task waiting for
     // hours after both images were written. Both files are complete here, so end the JVM explicitly.
     exitProcess(0)
@@ -66,7 +68,7 @@ private fun match(
     home = TvTeam(home.first, home.second), away = TvTeam(away.first, away.second), detail = detail, sender = sender,
 )
 
-private val frame10070 = TvHomeState(
+internal val frame10070 = TvHomeState(
     filters = listOf(
         TvFilter("all", "Alle", TvFilterIcon.ALL),
         TvFilter("FOOTBALL", "Fußball", TvFilterIcon.FOOTBALL),

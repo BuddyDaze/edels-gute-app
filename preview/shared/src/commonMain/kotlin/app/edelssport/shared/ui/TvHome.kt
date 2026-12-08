@@ -350,12 +350,12 @@ internal enum class HeaderIcon { SCHEDULE, CHAT }
 
 /** The design's "Sendeplan" and "Chat" symbols (FigCraft 9936, 9938), exported as vector drawables. */
 @Composable
-private fun HeaderIconMark(icon: HeaderIcon, color: Color) {
+internal fun HeaderIconMark(icon: HeaderIcon, color: Color, extent: Dp = 14.dp) {
     val resource = when (icon) {
         HeaderIcon.SCHEDULE -> Res.drawable.ic_schedule
         HeaderIcon.CHAT -> Res.drawable.ic_chat
     }
-    Image(painterResource(resource), null, Modifier.size(14.dp), colorFilter = ColorFilter.tint(color))
+    Image(painterResource(resource), null, Modifier.size(extent), colorFilter = ColorFilter.tint(color))
 }
 
 /**
@@ -393,7 +393,7 @@ internal fun Modifier.interactiveSurface(
 }
 
 @Composable
-private fun EmptyState(empty: TvEmpty, state: TvHomeState, modifier: Modifier, onAction: () -> Unit) {
+internal fun EmptyState(empty: TvEmpty, state: TvHomeState, modifier: Modifier, onAction: () -> Unit) {
     val requester = remember { FocusRequester() }
     val interaction = remember { MutableInteractionSource() }
     var focused by remember { mutableStateOf(false) }
@@ -429,7 +429,7 @@ private fun EmptyState(empty: TvEmpty, state: TvHomeState, modifier: Modifier, o
  * the text in TV/Meta. Not focusable: up and down skip the lane.
  */
 @Composable
-private fun EmptyLane(text: String, modifier: Modifier) {
+internal fun EmptyLane(text: String, modifier: Modifier) {
     Row(
         modifier.drawBehind {
             val stroke = 1.dp.toPx()
@@ -449,7 +449,7 @@ private fun EmptyLane(text: String, modifier: Modifier) {
 
 /** FigCraft "Laden": card-sized placeholders with bars where competition, title and time will be. */
 @Composable
-private fun SkeletonRow(cardWidth: Dp, cardHeight: Dp) {
+internal fun SkeletonRow(cardWidth: Dp, cardHeight: Dp) {
     val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
         .35f, .75f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "alpha",
     )
@@ -520,7 +520,7 @@ internal fun FilterChip(filter: TvFilter, selected: Boolean, height: Dp, onClick
 
 /** The design's sport symbols (FigCraft page "DS · Komponenten", Symbol / …), exported as vector drawables. */
 @Composable
-private fun FilterIcon(icon: TvFilterIcon, color: Color, extent: Dp = 14.dp) {
+internal fun FilterIcon(icon: TvFilterIcon, color: Color, extent: Dp = 14.dp) {
     val resource = when (icon) {
         TvFilterIcon.ALL -> Res.drawable.ic_sport_all
         TvFilterIcon.FOOTBALL -> Res.drawable.ic_sport_football
@@ -658,7 +658,7 @@ internal fun EventCard(
 }
 
 @Composable
-private fun LiveMark() {
+internal fun LiveMark() {
     // FigCraft "Status": 44 px high, corner radius 19 px, padding 8/16 px, 12 px dot, 10 px gap.
     Row(
         Modifier.height(22.dp).clip(RoundedCornerShape(9.5.dp)).background(Raised).padding(horizontal = 8.dp),

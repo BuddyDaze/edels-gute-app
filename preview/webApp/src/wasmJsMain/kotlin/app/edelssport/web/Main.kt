@@ -11,8 +11,12 @@ import app.edelssport.shared.data.encodeScheduleSnapshot
 import app.edelssport.shared.data.record
 import app.edelssport.shared.playback.PlaybackRoute
 import app.edelssport.shared.playback.selection
-import app.edelssport.shared.ui.ScheduleScreen
-import app.edelssport.shared.ui.TouchHomeScreen
+import app.edelssport.shared.ui.AppSection
+import app.edelssport.shared.ui.PlatformFamily
+import app.edelssport.shared.ui.PlatformHomeScreen
+import app.edelssport.shared.ui.PlatformScaffold
+import app.edelssport.shared.ui.PlatformScheduleScreen
+import app.edelssport.shared.ui.scheduleBoard
 import app.edelssport.shared.ui.tvHome
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
@@ -92,16 +96,24 @@ fun main() = ComposeViewport(viewportContainerId = "app") {
             else -> feedback = "Für diese Kachel ist kein Player verfügbar."
         }
     }
-    if (scheduleOpen) {
-        ScheduleScreen(data, now, { scheduleOpen = false }, compact = true, onPlay = playEntry)
-    } else {
-        val board = remember(data, now, filter) { data.tvHome(now, filter) }
-        TouchHomeScreen(
-            state = board.copy(message = feedback ?: board.message),
-            onFilterSelected = { filter = it; feedback = null },
-            onCardSelected = playEntry,
-            onSchedule = { scheduleOpen = true },
-            onChat = { openOfficial("https://stube-sport.chatango.com/") },
-        )
+    val board = remember(data, now, filter) { data.tvHome(now, filter) }
+    PlatformScaffold(
+        family = PlatformFamily.WEB,
+        section = if (scheduleOpen) AppSection.SCHEDULE else AppSection.PROGRAMME,
+        status = feedback ?: board.message ?: board.updatedLabel,
+        onSection = { scheduleOpen = it == AppSection.SCHEDULE; feedback = null },
+        onChat = { openOfficial("https://stube-sport.chatango.com/") },
+    ) { metrics ->
+        if (scheduleOpen) {
+            val plan = remember(data, now) { data.scheduleBoard(now) }
+            PlatformScheduleScreen(plan, metrics, onPlay = playEntry)
+        } else {
+            PlatformHomeScreen(
+                state = board,
+                metrics = metrics,
+                onFilterSelected = { filter = it; feedback = null },
+                onCardSelected = playEntry,
+            )
+        }
     }
 }

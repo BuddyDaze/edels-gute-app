@@ -49,9 +49,9 @@ Die PWA öffnet HLS im HTML-Player, falls der Browser das Format direkt unterst�
 | Artefakt | SHA-256 |
 | --- | --- |
 | [Android TV 0.2.3](../dist/Edels-Gute-App-0.2.3.apk) | `344f81c44ba245f82a0a6da5c6aa9dcb241e9af84300ae0a5e3c01596984646c` |
-| [Android 0.2.7-preview](../dist/Edels-Gute-App-Vorschau-0.2.7.apk) | `99fbe51957b08cc102af92269ff04312e3aeba482ecf451066328f42d777377d` |
-| [macOS 1.0.8](../dist/Edels-Gute-App-Mac-1.0.8.dmg) | `51c0385d7c69db63f80888daadb9a1949e54f6533cb8ca2b185adf2b51fe79be` |
-| [Web 0.1.0-preview](../dist/Edels-Gute-App-Web-Vorschau-0.1.0.zip) | `817a90c253c6b3aeaa7a77c93ac8286f2b2c3aa4678ef4ea31b33baef3e16100` |
+| [Android 0.2.8-preview](../dist/Edels-Gute-App-Vorschau-0.2.8.apk) | `2d10881f54c1aab226498c0d89484732fa09e250f92d2a3b420ae7637aab54f6` |
+| [macOS 1.0.9](../dist/Edels-Gute-App-Mac-1.0.9.dmg) | `3dec1d17fb887771b47b9f41101934af255f8f68e1856c35750bfdcd7e017642` |
+| [Web 0.2.0-preview](../dist/Edels-Gute-App-Web-Vorschau-0.2.0.zip) | `add0489fd0ca3f50bffadce19011d03015dbb5dda4f17984bd91be5493e77419` |
 
 ## Reproduzierbare Buildprüfungen
 

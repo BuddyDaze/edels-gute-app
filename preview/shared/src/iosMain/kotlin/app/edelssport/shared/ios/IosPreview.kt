@@ -1,8 +1,6 @@
 package app.edelssport.shared.ios
 
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import app.edelssport.shared.data.ProgrammeState
 import app.edelssport.shared.data.decodeScheduleRows
@@ -10,8 +8,12 @@ import app.edelssport.shared.data.decodeScheduleSnapshot
 import app.edelssport.shared.data.encodeScheduleSnapshot
 import app.edelssport.shared.playback.PlaybackRoute
 import app.edelssport.shared.playback.selection
-import app.edelssport.shared.ui.ScheduleScreen
-import app.edelssport.shared.ui.TouchHomeScreen
+import app.edelssport.shared.ui.AppSection
+import app.edelssport.shared.ui.PlatformFamily
+import app.edelssport.shared.ui.PlatformHomeScreen
+import app.edelssport.shared.ui.PlatformScaffold
+import app.edelssport.shared.ui.PlatformScheduleScreen
+import app.edelssport.shared.ui.scheduleBoard
 import app.edelssport.shared.ui.tvHome
 import app.edelssport.shared.updatedProgramme
 import kotlinx.coroutines.delay
@@ -59,27 +61,34 @@ class IosPreview {
                 now = Clock.System.now()
             }
         }
-        if (planOpen) {
-            androidx.compose.foundation.layout.Box(Modifier.safeDrawingPadding()) {
-                ScheduleScreen(data, now, { planOpen = false }, compact = true)
+        // A home card and a Sendeplan entry start their station the same way.
+        val play = { id: String ->
+            val selection = data.selection(id)
+            when (val route = selection?.route) {
+                is PlaybackRoute.NativeHls -> onNativePlayer(route.url, selection.title)
+                is PlaybackRoute.PublishedPlayer -> onBrowserPlayer(route.sender)
+                else -> actionError = "Für diese Kachel ist kein Player verfügbar."
             }
-        } else {
-            val board = remember(data, now, filter) { data.tvHome(now, filter) }
-            TouchHomeScreen(
-                state = board.copy(message = actionError ?: board.message),
-                onFilterSelected = { filter = it; actionError = null },
-                onCardSelected = { id ->
-                    val selection = data.selection(id)
-                    when (val route = selection?.route) {
-                        is PlaybackRoute.NativeHls -> onNativePlayer(route.url, selection.title)
-                        is PlaybackRoute.PublishedPlayer -> onBrowserPlayer(route.sender)
-                        else -> actionError = "Für diese Kachel ist kein Player verfügbar."
-                    }
-                },
-                onSchedule = { planOpen = true },
-                onChat = onChat,
-                modifier = Modifier.safeDrawingPadding(),
-            )
+        }
+        val board = remember(data, now, filter) { data.tvHome(now, filter) }
+        PlatformScaffold(
+            family = PlatformFamily.IOS,
+            section = if (planOpen) AppSection.SCHEDULE else AppSection.PROGRAMME,
+            status = actionError ?: board.message ?: board.updatedLabel,
+            onSection = { planOpen = it == AppSection.SCHEDULE; actionError = null },
+            onChat = onChat,
+        ) { metrics ->
+            if (planOpen) {
+                val plan = remember(data, now) { data.scheduleBoard(now) }
+                PlatformScheduleScreen(plan, metrics, onPlay = play)
+            } else {
+                PlatformHomeScreen(
+                    state = board,
+                    metrics = metrics,
+                    onFilterSelected = { filter = it; actionError = null },
+                    onCardSelected = play,
+                )
+            }
         }
     }
 }

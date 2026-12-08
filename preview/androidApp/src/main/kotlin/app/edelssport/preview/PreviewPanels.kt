@@ -22,10 +22,20 @@ import androidx.compose.ui.platform.ComposeView
 import app.edelssport.SiteFilters
 import app.edelssport.configureBlockedWebContent
 import app.edelssport.shared.data.ProgrammeState
+import androidx.compose.runtime.remember
+import app.edelssport.shared.ui.AppSection
+import app.edelssport.shared.ui.PlatformFamily
+import app.edelssport.shared.ui.PlatformScaffold
+import app.edelssport.shared.ui.PlatformScheduleScreen
 import app.edelssport.shared.ui.ScheduleScreen
+import app.edelssport.shared.ui.scheduleBoard
+import app.edelssport.shared.ui.tvHome
 import kotlin.time.Instant
 
-/** The plan as a table; [play] starts the station behind an entry, [focusEventId] is the entry to land on again. */
+/**
+ * The plan: a table on the TV, the FigCraft "Android · Sendeplan" list on phones and tablets. [play] starts the station
+ * behind an entry, [focusEventId] is the entry to land on again, [chat] opens the chat from the navigation bar.
+ */
 internal fun Context.schedulePanel(
     state: () -> ProgrammeState,
     now: () -> Instant,
@@ -33,10 +43,24 @@ internal fun Context.schedulePanel(
     close: () -> Unit,
     play: (String) -> Unit,
     focusEventId: String? = null,
+    chat: () -> Unit = {},
 ): ComposeView =
     ComposeView(this).apply {
         setContent {
-            ScheduleScreen(state(), now(), close, compact = !tv, requestInitialFocus = tv, onPlay = play, focusEventId = focusEventId)
+            if (tv) {
+                ScheduleScreen(state(), now(), close, requestInitialFocus = true, onPlay = play, focusEventId = focusEventId)
+            } else {
+                val programme = state()
+                val at = now()
+                val status = remember(programme, at) { programme.tvHome(at, "all").let { it.message ?: it.updatedLabel } }
+                val plan = remember(programme, at) { programme.scheduleBoard(at) }
+                PlatformScaffold(
+                    PlatformFamily.ANDROID, AppSection.SCHEDULE, status,
+                    onSection = { if (it == AppSection.PROGRAMME) close() }, onChat = chat,
+                ) { metrics ->
+                    PlatformScheduleScreen(plan, metrics, onPlay = play, focusEntryId = focusEventId)
+                }
+            }
         }
     }
 

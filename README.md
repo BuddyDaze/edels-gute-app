@@ -51,7 +51,7 @@ Die Builds unter `preview/` teilen Sendeplanregeln, Kartendarstellung, Design-To
 
 ### Google TV, Fire OS und Android Mobile
 
-[Edels Gute App Vorschau 0.2.7](dist/Edels-Gute-App-Vorschau-0.2.7.apk) installiert sich als **Edels Gute App Vorschau** mit der Paket-ID `app.edelssport.preview`. Fernsehgeräte öffnen das D-Pad-Layout. Android Mobile öffnet das Touch-Raster. ARD und ZDF verwenden Media3. Weitere veröffentlichte Sender verwenden den Originalplayer in der WebView. Der Vorschau-Release ist minifiziert und mit dem lokalen Testschlüssel signiert. Mindestversion ist Android 9.
+[Edels Gute App Vorschau 0.2.8](dist/Edels-Gute-App-Vorschau-0.2.8.apk) installiert sich als **Edels Gute App Vorschau** mit der Paket-ID `app.edelssport.preview`. Fernsehgeräte öffnen das D-Pad-Layout. Android-Handys zeigen Programm, Sendeplan und Chat in der Navigationsleiste unten, Tablets in einer Rail links. ARD und ZDF verwenden Media3. Weitere veröffentlichte Sender verwenden den Originalplayer in der WebView. Der Vorschau-Release ist minifiziert und mit dem lokalen Testschlüssel signiert. Mindestversion ist Android 9.
 
 ```sh
 ./gradlew -p preview :androidApp:assembleRelease :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:jvmTest
@@ -62,7 +62,7 @@ Der lokale Referenzstand ist als Git-Tag `v0.2.3` gesichert, die signierte APK l
 
 ### macOS
 
-[Edels Gute App Mac 1.0.8](dist/Edels-Gute-App-Mac-1.0.8.dmg) ist die lokale Vorschau für Apple Silicon ab macOS 13. Direkte HLS-Routen verwenden AVPlayer, veröffentlichte Player und der Chat verwenden WebKit. Für den laufenden CryptPad-Abruf braucht die App lokal Chrome, Brave oder Chromium. Ein gespeicherter Plan ist auch offline lesbar.
+[Edels Gute App Mac 1.0.9](dist/Edels-Gute-App-Mac-1.0.9.dmg) ist die lokale Vorschau für Apple Silicon ab macOS 13. Sendeplan und Chat liegen in der Titelleiste. Direkte HLS-Routen verwenden AVPlayer, veröffentlichte Player und der Chat verwenden WebKit. Für den laufenden CryptPad-Abruf braucht die App lokal Chrome, Brave oder Chromium. Ein gespeicherter Plan ist auch offline lesbar.
 
 ```sh
 ./gradlew -p preview :desktopApp:run
@@ -73,7 +73,7 @@ Die Mac-Paketierung wurde mit Xcode und Temurin JDK 17 geprüft. Das DMG ist ein
 
 ### iOS / iPadOS
 
-Das Projekt [EdelsSportPreview.xcodeproj](preview/iosApp/EdelsSportPreview.xcodeproj) baut den gemeinsamen Kotlin-Kern über einen Xcode-Buildschritt. Die Vorschau verwendet ein Touch-Raster, AVPlayer und WKWebView. Das lokale Mindestziel ist iOS/iPadOS 16. Für die Installation auf echten Geräten braucht der Build eine passende Entwicklungssignatur.
+Das Projekt [EdelsSportPreview.xcodeproj](preview/iosApp/EdelsSportPreview.xcodeproj) baut den gemeinsamen Kotlin-Kern über einen Xcode-Buildschritt. Die Vorschau zeigt Programm, Sendeplan und Chat auf dem iPhone in einer schwebenden Tab-Leiste, auf dem iPad in einer Segmentleiste oben. Sie verwendet AVPlayer und WKWebView. Das lokale Mindestziel ist iOS/iPadOS 16. Für die Installation auf echten Geräten braucht der Build eine passende Entwicklungssignatur.
 
 ```sh
 xcodebuild -project preview/iosApp/EdelsSportPreview.xcodeproj \
@@ -83,7 +83,7 @@ xcodebuild -project preview/iosApp/EdelsSportPreview.xcodeproj \
 
 ### Web / PWA
 
-Die [statische Web-Vorschau](dist/Edels-Gute-App-Web-Vorschau-0.1.0.zip) ist für Cloudflare Pages vorbereitet. Der Release-Build liefert HTML, Wasm, Ressourcen, Manifest und Service Worker. Nach dem ersten erfolgreichen Onlinebesuch lassen sich App und gespeicherter Plan offline öffnen.
+Die [statische Web-Vorschau 0.2.0](dist/Edels-Gute-App-Web-Vorschau-0.2.0.zip) ist für Cloudflare Pages vorbereitet. Der Release-Build liefert HTML, Wasm, Ressourcen, Manifest und Service Worker. Nach dem ersten erfolgreichen Onlinebesuch lassen sich App und gespeicherter Plan offline öffnen.
 
 ```sh
 ./gradlew -p preview :webApp:wasmJsBrowserDistribution

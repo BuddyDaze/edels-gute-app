@@ -112,7 +112,7 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg)
             modules("java.net.http", "jdk.crypto.ec", "java.naming")
             packageName = macPackageName
-            packageVersion = "1.0.8"
+            packageVersion = "1.0.9"
             macOS {
                 bundleID = "app.edelssport.desktop"
                 iconFile.set(project.file("icons/EdelsGuteApp.icns"))

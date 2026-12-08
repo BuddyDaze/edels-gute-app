@@ -50,7 +50,10 @@ import app.edelssport.shared.playback.selection
 import app.edelssport.shared.ui.BundledImage
 import app.edelssport.shared.ui.CHAT_FOCUS_ID
 import app.edelssport.shared.ui.SCHEDULE_FOCUS_ID
-import app.edelssport.shared.ui.TouchHomeScreen
+import app.edelssport.shared.ui.AppSection
+import app.edelssport.shared.ui.PlatformFamily
+import app.edelssport.shared.ui.PlatformHomeScreen
+import app.edelssport.shared.ui.PlatformScaffold
 import app.edelssport.shared.ui.TvHomeScreen
 import app.edelssport.shared.ui.tvHome
 import java.util.concurrent.Executors
@@ -134,7 +137,13 @@ class PreviewActivity : ComponentActivity() {
             setContent {
                 val board = remember(data, now, filter) { data.tvHome(now, filter) }
                 if (!isTv) {
-                    TouchHomeScreen(board, { filter = it }, ::openCard, { openSchedule() }, ::openChat)
+                    // FigCraft "Android · Startseite": navigation bar on phones, rail from 600 dp.
+                    PlatformScaffold(
+                        PlatformFamily.ANDROID, AppSection.PROGRAMME, board.message ?: board.updatedLabel,
+                        onSection = { if (it == AppSection.SCHEDULE) openSchedule() }, onChat = ::openChat,
+                    ) { metrics ->
+                        PlatformHomeScreen(board, metrics, { filter = it }, ::openCard, onRetry = ::retrySchedule)
+                    }
                     return@setContent
                 }
                 // Give the D-pad a starting point: the first card, once the programme has loaded.
@@ -478,11 +487,21 @@ class PreviewActivity : ComponentActivity() {
         focus = SCHEDULE_FOCUS_ID
         showPanel(Overlay.SCHEDULE)
         panel.addView(
-            schedulePanel({ data }, { now }, isTv, ::closePanel, ::playFromSchedule, focusEventId),
+            schedulePanel({ data }, { now }, isTv, ::closePanel, ::playFromSchedule, focusEventId, ::chatFromSchedule),
             FrameLayout.LayoutParams(-1, -1),
         )
         handler.removeCallbacks(tick)
         tick.run()
+    }
+
+    /** The Sendeplan's navigation bar opens the chat in place of the plan. */
+    private fun chatFromSchedule() {
+        // Leave the tap that asked for it before the schedule's view is taken down.
+        handler.post {
+            if (overlay != Overlay.SCHEDULE || isDestroyed) return@post
+            releasePanel()
+            openChat()
+        }
     }
 
     /** A schedule entry starts the station behind it, like the matching home card would. */
