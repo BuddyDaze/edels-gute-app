@@ -20,7 +20,7 @@ Grundlage ist die gespeicherte Datei `Edels Sport – Product Design.figcraft` (
 | Begegnung | Wappen 80, Name Bold 27, Abstand 8 | 40, 13,5, 4 |
 | Kachelfuß | Zeit und Sender Medium 24, #C9C9CB | 12 |
 | Fortschritt | 4 hoch, Spur Weiß 18 %, Balken #FF5B63 | 2 |
-| Fokusrahmen | 4 innen, #FFDB58 | 2 |
+| Fokusrahmen | 4 innen, #1F9DE4 | 2 |
 | Sender | 250 × 60, Abstand 24, Logofläche 57 × 40, Name Medium 24 | 125 × 30, 12, 28,5 × 20, 12 |
 | Stand-Zeile | Frame 10070 zeigt „Aktualisiert vor 4 min“ unter Datum und Uhrzeit | gleich |
 
@@ -37,7 +37,7 @@ Grundlage ist die gespeicherte Datei `Edels Sport – Product Design.figcraft` (
 | 8 | Symbole | Symbol-Komponenten (Alle, Fußball … American Football, Sendeplan, Chat) | von Hand nachgezeichnet, teils grob (Eishockey, Kampfsport) | als Vector-XML aus FigCraft exportiert (`ic_sport_*.xml`, `ic_schedule.xml`, `ic_chat.xml`) und eingefärbt verwendet. |
 | 6 | Schrift | Helvetica Neue | Plattformschrift (auf Android Roboto, schmaler und mit anderer Ziffernform) | Arimo (SIL OFL 1.1, metrisch kompatibel zu Helvetica/Arial) in Regular, Medium und Bold eingebettet, auf Latein reduziert (je rund 70 KB, `composeResources/font/`). Lizenz unter `assets/licenses/ARIMO-OFL.txt`. Gilt auch für den Sendeplan. |
 | 9 | Kachelkopf ohne Live-Chip | Kopfzeile 29 px hoch, Begegnung beginnt bei y = 45 | Kopfzeile immer 22 dp (Live-Chip-Höhe), Teams 8 px zu tief (gefunden mit `compare_design`) | Kopfhöhe 14,5 dp ohne, 22 dp mit Live-Chip. |
-| 10 | Fokusrahmen Chips und Knöpfe | 3 px #FFDB58; aktiver Chip mit Fokus: Ring außen um die helle Fläche (Chip-Set 9967) | 2 dp für alles, Ring auf der Fläche | Chips, Knöpfe und Sender 1,5 dp, Kacheln 2 dp; aktiver Chip mit Fokus bekommt den Ring außen. Hover 0,5 dp #9A9A9E. |
+| 10 | Fokusrahmen Chips und Knöpfe | 3 px #1F9DE4; aktiver Chip mit Fokus: Ring außen um die helle Fläche (Chip-Set 9967) | 2 dp für alles, Ring auf der Fläche | Chips, Knöpfe und Sender 1,5 dp, Kacheln 2 dp; aktiver Chip mit Fokus bekommt den Ring außen. Hover 0,5 dp #9A9A9E. |
 | 11 | Senderkachel | Eckenradius 9 px | Radius der Spielkacheln (6 dp) | 4,5 dp. |
 | 12 | Live-Chip | Radius 19 px (Pille) | 4 dp | 9,5 dp. |
 | 13 | Wappen ohne Bild | Scheibe 72 px #2A2A2E mit Kürzel Bold 24 #8E8E93 | Initialen auf Kachelgrau | Scheibe 36 dp in `Badge`, Kürzel 12 sp in `Pending`. Nationen bekommen den FIFA-Code (GER, SRB …), Vereine die Anfangsbuchstaben ohne FC/SV/VfB. |

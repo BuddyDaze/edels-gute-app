@@ -10,7 +10,7 @@
     },
     "inhalt": {
       "primär": {
-        "$description": "Text- und Symbolfarbe auf Chips. Invertiert für die aktive Auswahl auf Gelb.",
+        "$description": "Text- und Symbolfarbe auf Chips. Invertiert für die hell gefüllte aktive Auswahl.",
         "$extensions": {
           "ai.storyteller.figcraft": {
             "modes": {
@@ -256,11 +256,11 @@
               "B": {
                 "colorSpace": "srgb",
                 "components": [
-                  1.0,
-                  0.8588235378265381,
-                  0.3450980484485626
+                  0.12156862765550613,
+                  0.615686297416687,
+                  0.8941176533699036
                 ],
-                "hex": "#ffdb58"
+                "hex": "#1f9de4"
               }
             }
           }

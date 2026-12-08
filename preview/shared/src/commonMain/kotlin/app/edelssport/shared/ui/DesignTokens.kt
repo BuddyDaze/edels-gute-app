@@ -15,7 +15,7 @@ object DesignTokens {
         val CardBase = Color(0xFF181819)
         val ChipSurface = Color(0xFF171718)
         /** Gemeinsame Rolle. Darstellungswerte pro Designrichtung. */
-        val Focus = Color(0xFFFFDB58)
+        val Focus = Color(0xFF1F9DE4)
         /** Gemeinsame Rolle. Darstellungswerte pro Designrichtung. */
         val Live = Color(0xFFFF5B63)
         val LogoPlate = Color(0xFFEEEFF2)
@@ -33,7 +33,7 @@ object DesignTokens {
     }
 
     object Inhalt {
-        /** Text- und Symbolfarbe auf Chips. Invertiert für die aktive Auswahl auf Gelb. */
+        /** Text- und Symbolfarbe auf Chips. Invertiert für die hell gefüllte aktive Auswahl. */
         val Primaer = Color(0xFFE4E4E8)
         val PrimaerInvertiert = Color(0xFF141416)
     }

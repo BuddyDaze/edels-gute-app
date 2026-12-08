@@ -137,7 +137,7 @@ private val Badge = DesignTokens.Colors.Badge
 private val Pending = DesignTokens.Colors.Pending
 private val Faint = DesignTokens.Colors.TextFaint
 private val Hovered = Color(0xFF9A9A9E)
-/** Focus is a yellow inner frame: 4 px on cards, 3 px on chips, buttons and stations (DS rule "Fokus"). */
+/** Focus is a blue inner frame (#1F9DE4, the Edels Stube accent): 4 px on cards, 3 px on chips, buttons and stations (DS rule "Fokus"). */
 private val CardFocusWidth = 2.dp
 private val ControlFocusWidth = 1.5.dp
 private val CardScrim = Brush.verticalGradient(
@@ -360,7 +360,7 @@ private fun HeaderIconMark(icon: HeaderIcon, color: Color) {
 
 /**
  * Shared focus, hover, pressed and disabled treatment for every selectable surface: the FigCraft chip states.
- * "Standard" has a 1 px #343437 inner line, "Fokus" a 3 px yellow inner frame. A [filled] surface (the active chip)
+ * "Standard" has a 1 px #343437 inner line, "Fokus" a 3 px blue inner frame. A [filled] surface (the active chip)
  * has no line at rest and takes its focus frame outside, as "Aktiv und Fokus" does, so the light fill keeps its size.
  */
 @Composable
@@ -504,7 +504,7 @@ internal fun FilterChip(filter: TvFilter, selected: Boolean, height: Dp, onClick
     val shape = RoundedCornerShape(DesignTokens.Shape.ChipRadius)
     Row(
         Modifier.height(height).onFocusChanged { focused = it.isFocused }
-            // Selection is a light fill; focus stays the yellow ring on every chip, so the two never compete.
+            // Selection is a light fill; focus stays the blue ring on every chip, so the two never compete.
             .interactiveSurface(interaction, focused, true, shape, if (selected) Foreground else Control, onClick, filled = selected)
             .semantics { contentDescription = filter.label + if (selected) ", ausgewählt" else "" }
             // Padding 12/16 px; the outlined chip adds its 1 px line on both sides, as FigCraft counts strokes in.
