@@ -17,10 +17,6 @@ val baselineAssets by tasks.registering(Sync::class) {
     }
     into(layout.buildDirectory.dir("generated/baseline/assets"))
 }
-val baselineCrests by tasks.registering(Sync::class) {
-    from(baselineMain.dir("res")) { include("drawable-nodpi/*.png", "drawable/edels_mark.xml") }
-    into(layout.buildDirectory.dir("generated/baseline/res"))
-}
 
 android {
     namespace = "app.edelssport.preview"
@@ -30,8 +26,8 @@ android {
         applicationId = "app.edelssport.preview"
         minSdk = 28
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.2-preview"
+        versionCode = 9
+        versionName = "0.2.7-preview"
     }
 
     buildTypes.named("release") {
@@ -47,12 +43,11 @@ android {
 
     sourceSets.named("main") {
         assets.srcDir(layout.buildDirectory.dir("generated/baseline/assets"))
-        res.srcDir(layout.buildDirectory.dir("generated/baseline/res"))
     }
 }
 
 tasks.named("preBuild") {
-    dependsOn(baselineAssets, baselineCrests)
+    dependsOn(baselineAssets)
 }
 
 kotlin {

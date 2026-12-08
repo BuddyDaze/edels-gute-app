@@ -1,0 +1,92 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        D00000000000000000000001 = {
+            isa = PBXProject;
+            buildConfigurationList = D00000000000000000000002;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = de;
+            knownRegions = (de, Base);
+            mainGroup = D00000000000000000000003;
+            productRefGroup = D00000000000000000000004;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (D00000000000000000000005);
+        };
+        D00000000000000000000002 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (D00000000000000000000021, D00000000000000000000022);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        D00000000000000000000003 = {
+            isa = PBXGroup;
+            children = (D00000000000000000000011, D00000000000000000000012, D00000000000000000000025, D00000000000000000000004);
+            sourceTree = "<group>";
+        };
+        D00000000000000000000004 = {
+            isa = PBXGroup;
+            name = Products;
+            children = (D00000000000000000000013);
+            sourceTree = "<group>";
+        };
+        D00000000000000000000005 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = D00000000000000000000006;
+            buildPhases = (D00000000000000000000031, D00000000000000000000032, D00000000000000000000033);
+            buildRules = ();
+            dependencies = ();
+            name = EdelsSportPreview;
+            productName = EdelsSportPreview;
+            productReference = D00000000000000000000013;
+            productType = "com.apple.product-type.application";
+        };
+        D00000000000000000000006 = {
+            isa = XCConfigurationList;
+            buildConfigurations = (D00000000000000000000023, D00000000000000000000024);
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        D00000000000000000000011 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+        D00000000000000000000012 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../apple/AppleWeb.swift; sourceTree = "<group>"; };
+        D00000000000000000000013 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = EdelsSportPreview.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        D00000000000000000000014 = { isa = PBXBuildFile; fileRef = D00000000000000000000011; };
+        D00000000000000000000015 = { isa = PBXBuildFile; fileRef = D00000000000000000000012; };
+        D00000000000000000000021 = { isa = XCBuildConfiguration; baseConfigurationReference = D00000000000000000000025; buildSettings = {}; name = Debug; };
+        D00000000000000000000022 = { isa = XCBuildConfiguration; baseConfigurationReference = D00000000000000000000025; buildSettings = {}; name = Release; };
+        D00000000000000000000023 = { isa = XCBuildConfiguration; buildSettings = { SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+        D00000000000000000000024 = { isa = XCBuildConfiguration; buildSettings = { SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
+        D00000000000000000000025 = { isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Preview.xcconfig; sourceTree = "<group>"; };
+        D00000000000000000000031 = {
+            isa = PBXShellScriptBuildPhase;
+            alwaysOutOfDate = 1;
+            buildActionMask = 2147483647;
+            files = ();
+            name = "Build shared Kotlin framework";
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/sh;
+            shellScript = "set -eu\ncd \"$SRCROOT/../..\"\n./gradlew -p preview :shared:embedAndSignAppleFrameworkForXcode\n";
+        };
+        D00000000000000000000032 = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (D00000000000000000000014, D00000000000000000000015);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        D00000000000000000000033 = {
+            isa = PBXShellScriptBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            inputPaths = ("$(SRCROOT)/../../app/src/main/assets/read-schedule.js", "$(SRCROOT)/../../app/src/main/assets/open-original-player.js");
+            name = "Copy published page adapters";
+            outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/read-schedule.js", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/open-original-player.js");
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/sh;
+            shellScript = "set -eu\nmkdir -p \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\ncp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\ncp \"$SCRIPT_INPUT_FILE_1\" \"$SCRIPT_OUTPUT_FILE_1\"\n";
+        };
+    };
+    rootObject = D00000000000000000000001;
+}

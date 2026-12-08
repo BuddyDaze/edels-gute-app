@@ -2,6 +2,8 @@ package app.edelssport.preview.playback
 
 import android.annotation.SuppressLint
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -49,6 +51,8 @@ class PlaybackController(
     private var generation = 0
     private var lastRoute: PlaybackRoute? = null
     private var canRetry = false
+    private val handler = Handler(Looper.getMainLooper())
+    private var stallToken = 0
 
     override fun start(route: PlaybackRoute) {
         check(!released) { "PlaybackController has been released" }
@@ -90,6 +94,8 @@ class PlaybackController(
             playerView = it
             it.player = exo
             it.isFocusable = true
+            it.keepScreenOn = true
+            it.controllerShowTimeoutMs = 3_000
             container.addView(it, FrameLayout.LayoutParams(-1, -1))
         }
         exo.addListener(object : Player.Listener {
@@ -99,7 +105,8 @@ class PlaybackController(
                 if (current != generation) return
                 failed = true
                 val mapped = mapError(error)
-                canRetry = mapped == PlaybackError.Network || mapped == PlaybackError.Timeout
+                canRetry = true
+                handler.removeCallbacksAndMessages(null)
                 onState(PlaybackState.Failed(mapped))
             }
             override fun onPlaybackStateChanged(playbackState: Int) = publish()
@@ -113,14 +120,32 @@ class PlaybackController(
                     Player.STATE_ENDED -> PlaybackState.Ended
                     else -> PlaybackState.Loading
                 }
+                armWatchdog(state == PlaybackState.Loading || state == PlaybackState.Buffering)
                 onState(state)
             }
         })
         onState(PlaybackState.Loading)
+        armWatchdog(true)
         exo.setMediaItem(MediaItem.fromUri(url))
         exo.prepare()
         exo.playWhenReady = true
         view.requestFocus()
+    }
+
+    /** A stream that neither renders nor fails would otherwise leave the viewer on a spinner forever. */
+    private fun armWatchdog(waiting: Boolean) {
+        handler.removeCallbacksAndMessages(null)
+        if (!waiting) return
+        val current = generation
+        handler.postDelayed({
+            if (current == generation && !released) {
+                canRetry = true
+                playerView?.player = null
+                player?.release()
+                player = null
+                onState(PlaybackState.Failed(PlaybackError.Timeout))
+            }
+        }, STALL_TIMEOUT_MS)
     }
 
     @SuppressLint("SetJavaScriptEnabled") // Authorized player pages may require JavaScript.
@@ -180,6 +205,10 @@ class PlaybackController(
         if (canRetry) lastRoute?.let(::start)
     }
 
+    private companion object {
+        const val STALL_TIMEOUT_MS = 30_000L
+    }
+
     override fun stop() {
         if (released) return
         clear()
@@ -196,6 +225,7 @@ class PlaybackController(
 
     private fun clear() {
         generation++
+        handler.removeCallbacksAndMessages(null)
         playerView?.let { it.player = null; container.removeView(it) }
         playerView = null
         player?.release()

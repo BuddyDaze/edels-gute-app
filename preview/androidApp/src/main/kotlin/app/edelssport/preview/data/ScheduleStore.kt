@@ -2,6 +2,11 @@ package app.edelssport.preview.data
 
 import android.content.Context
 import app.edelssport.shared.Programme
+import app.edelssport.shared.updatedProgramme
+import app.edelssport.shared.data.SeenBroadcast
+import app.edelssport.shared.data.decodeScheduleRows
+import app.edelssport.shared.data.decodeSeen
+import app.edelssport.shared.data.encodeSeen
 import org.json.JSONArray
 import kotlin.time.Instant
 
@@ -34,12 +39,18 @@ internal class ScheduleStore(context: Context) {
         }
     }
 
+    /** The broadcasts of the last 28 days, for the station order. */
+    fun readSeen(): List<SeenBroadcast> = runCatching { decodeSeen(preferences.getString("seen", null)) }.getOrDefault(emptyList())
+
+    fun storeSeen(seen: List<SeenBroadcast>) {
+        preferences.edit().putString("seen", encodeSeen(seen)).apply()
+    }
+
     fun replace(rows: List<List<String>>, previous: Programme?, now: Instant): Programme? {
-        val observedAt = previous?.takeIf { it.rows == rows }?.observedAt ?: now
-        val programme = Programme(rows, now, observedAt).takeIf { it.events.isNotEmpty() } ?: return null
+        val programme = updatedProgramme(rows, previous, now) ?: return null
         preferences.edit().putString("rows", JSONArray(rows.map { JSONArray(it) }).toString())
             .putLong("savedAt", now.toEpochMilliseconds())
-            .putLong("observedAt", observedAt.toEpochMilliseconds())
+            .putLong("observedAt", programme.observedAt.toEpochMilliseconds())
             .apply()
         return programme
     }
@@ -51,12 +62,4 @@ internal fun decodeProgramme(json: String?, savedAt: Long, observedAt: Long = sa
         .takeIf { it.events.isNotEmpty() }
 }
 
-internal fun decodeRows(json: String?): List<List<String>>? = runCatching {
-    require(json != null && json.length <= 320_000)
-    val rows = JSONArray(json)
-    require(rows.length() in 1..250)
-    List(rows.length()) { index ->
-        val cells = rows.getJSONArray(index)
-        List(4) { column -> (cells.opt(column) as? String).orEmpty().take(300) }
-    }
-}.getOrNull()
+internal fun decodeRows(json: String?): List<List<String>>? = decodeScheduleRows(json)

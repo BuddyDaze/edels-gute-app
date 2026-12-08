@@ -32,11 +32,38 @@ class ProgrammeTest {
         assertEquals(listOf("Other"), p.upcoming(Instant.parse("2026-03-28T10:00:00Z")).map { it.title })
     }
 
+    @Test fun openEndedBroadcastsStopCountingAsLiveAfterTheSportsLongestRun() {
+        // 10:00 Berlin = 09:00Z; neither slot has a successor on its lane.
+        val p = programme(row("10:00", "A", "Bundesliga: Köln - Mainz"), row("10:00", "B", "PDC Darts WM"))
+        fun liveAt(utc: String) = p.live(Instant.parse(utc)).map { it.sender }.sorted()
+        assertEquals(listOf("A", "B"), liveAt("2026-03-28T11:30:00Z"))
+        assertEquals(listOf("B"), liveAt("2026-03-28T12:30:00Z"))
+        assertEquals(emptyList(), liveAt("2026-03-28T14:30:00Z"))
+    }
+
+    @Test fun implausiblyLateSuccessorIsNotTreatedAsTheEnd() {
+        val p = programme(row("10:00", "A", "Bundesliga: Köln - Mainz"), row("17:00", "A", "Sportschau"))
+        val match = p.events.first()
+        assertNull(match.plannedEnd())
+        assertEquals(match.start + kotlin.time.Duration.parse("3h"), match.liveUntil())
+        val short = programme(row("10:00", "A", "Bundesliga: Köln - Mainz"), row("12:00", "A", "Sportschau")).events.first()
+        assertEquals(short.nextOnChannel, short.plannedEnd())
+    }
+
     @Test fun fetzSubchannelsOnlyBoundSameRecognisedLane() {
         val p = programme(row("10:00", "Fetz HP", "One", "Fetz PL"), row("11:00", "Fetz HP", "Two", "Fetz Mix 2"), row("12:00", "Fetz HP", "Three", "fetz pl"), row("13:00", "Fetz HP", "Unknown", "other"))
         assertEquals(p.events[2].start, p.events[0].nextOnChannel)
         assertNull(p.events[1].nextOnChannel)
         assertNull(p.events[3].nextOnChannel)
+    }
+
+    @Test fun scheduleRowsPointAtTheirBroadcast() {
+        val p = programme(row("Sa."), row("10:00", "ARD", "Bundesliga: Köln - Mainz"), row("So"), row("12:00", "ZDF", "Biathlon"))
+        assertNull(p.eventAt(0))
+        assertEquals("Bundesliga: Köln - Mainz", p.eventAt(1)?.title)
+        assertNull(p.eventAt(2))
+        assertEquals("ZDF", p.eventAt(3)?.sender)
+        assertNull(p.eventAt(9))
     }
 
     @Test fun markerAfterFirstEventAndApproximateTimes() {

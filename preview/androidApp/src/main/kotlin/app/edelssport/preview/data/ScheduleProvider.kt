@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
@@ -16,6 +17,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import app.edelssport.START_URL
@@ -55,6 +57,7 @@ private fun validScheduleEmbed(value: String): Boolean {
 internal class ScheduleProvider(private val parent: ViewGroup, private val filters: SiteFilters) {
     private val handler = Handler(Looper.getMainLooper())
     private var web: WebView? = null
+    private var readerHost: FrameLayout? = null
 
     @SuppressLint("RequiresFeature") // Both required WebView features are checked below.
     fun read(url: String, onRows: (List<List<String>>?) -> Unit) {
@@ -68,6 +71,8 @@ internal class ScheduleProvider(private val parent: ViewGroup, private val filte
         }
         val view = WebView(parent.context).also { web = it }
         view.isFocusable = false
+        view.isFocusableInTouchMode = false
+        view.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         view.configureBlockedWebContent()
         val workers = ServiceWorkerController.getInstance()
@@ -81,8 +86,9 @@ internal class ScheduleProvider(private val parent: ViewGroup, private val filte
             override fun onPermissionRequest(request: PermissionRequest) = request.deny()
         }
 
-        fun finish(rows: List<List<String>>?) {
+        fun finish(rows: List<List<String>>?, reason: String? = null) {
             if (web !== view) return
+            reason?.let { Log.w(TAG, "Planleser: $it") }
             close()
             onRows(rows)
         }
@@ -96,15 +102,15 @@ internal class ScheduleProvider(private val parent: ViewGroup, private val filte
                 filters.intercept(request, url, ::isPadDocument)
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) handler.post { finish(null) }
+                if (request.isForMainFrame) handler.post { finish(null, "Seite nicht geladen (${error.errorCode})") }
             }
 
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
-                if (request.isForMainFrame) handler.post { finish(null) }
+                if (request.isForMainFrame) handler.post { finish(null, "HTTP ${response.statusCode}") }
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                finish(null)
+                finish(null, "WebView-Prozess beendet")
                 return true
             }
         }
@@ -117,21 +123,36 @@ internal class ScheduleProvider(private val parent: ViewGroup, private val filte
         }
         val script = parent.context.assets.open("read-schedule.js").bufferedReader().use { it.readText() }
         WebViewCompat.addDocumentStartJavaScript(view, script, origins)
-        parent.addView(view, 0, ViewGroup.LayoutParams(-1, -1))
+        // CryptPad's scripts need an attached WebView. Keep its rendering and focus out of the TV UI.
+        val host = FrameLayout(parent.context).apply {
+            alpha = 0f
+            isFocusable = false
+            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            addView(view, FrameLayout.LayoutParams(-1, -1))
+        }
+        readerHost = host
+        parent.addView(host, 0, ViewGroup.LayoutParams(-1, -1))
         view.loadUrl(url)
-        handler.postDelayed({ finish(null) }, 25_000)
+        handler.postDelayed({ finish(null, "keine Tabelle nach ${READ_TIMEOUT_MS / 1000} s") }, READ_TIMEOUT_MS)
     }
 
     fun close() {
         handler.removeCallbacksAndMessages(null)
         val view = web ?: return
         web = null
-        parent.removeView(view)
+        readerHost?.let { host ->
+            parent.removeView(host)
+            host.removeView(view)
+        }
+        readerHost = null
         view.destroy()
         ServiceWorkerController.getInstance().setServiceWorkerClient(null)
     }
 
     companion object {
+        private const val TAG = "EdelsSportPreview"
+        private const val READ_TIMEOUT_MS = 25_000L
         private val origins = setOf("https://cryptpad.fr", "https://sandbox.cryptpad.info")
 
         private fun isPadDocument(uri: Uri): Boolean =

@@ -40,3 +40,15 @@ Die Emulatorprüfung umfasst D-Pad-Navigation, Fokus-Rückkehr und Programm- und
 - Die [Leistungsmessung auf dem Chromecast](P1-CHROMECAST-LEISTUNG.md) erfasst App- und Playerstart, UI-Frames, Präsentationsabstände und PSS. Der gemessene Vorschau-Build liegt bei Startzeiten und Speicher während der Wiedergabe hinter der Referenz. Netzlast bleibt separat zu messen.
 - Produktionsfreigaben für zusätzliche Medien- und Bildquellen, belastbare Daten für fehlende Logos und Live-Uhren sowie die konkrete TV-Gerätematrix bleiben offen.
 - `app/` und die Android-Builddateien im Projektstamm stimmen mit `v0.2.3` überein. Build und Lint von 0.2.3 liefen im eigenen Build durch. Beide Pakete sind parallel installiert. Nach einem Kaltstart zeigte 0.2.3 die Startseite mit dem Sendeplaneinstieg. APK-Prüfsumme und Installationsdaten von 0.2.3 stimmen mit dem Zustand vor der Preview-Installation überein.
+
+## TV-Startseite in Vorschau 0.2.3
+
+Die Startseite verwendet feste seitliche Bildschirmränder und eine Kartenhöhe, die sich nach dem verfügbaren Platz und der Zahl der Reihen richtet. Weitere Karten einer Reihe bleiben horizontal erreichbar. Bei kleineren Höhen oder dichtem Inhalt kann die Ansicht vertikal scrollen.
+
+Der katalogbasierte Test deckt die 46 benannten Teilnehmer des Programmsnapshots vom 5./6. Dezember ab. Hoffenheim II trägt das Wappen des Stammvereins. Die Handball-Nationalteams verwenden Landesflaggen. Die Vorschau enthält die Quellenzuordnung der neuen Dateien unter `assets/licenses/KMP-WAPPEN-KATALOG.txt`. Bei späteren unbekannten Mannschaftsnamen bleiben die Namen und Kürzel sichtbar.
+
+Vier eigene Actionmotive wurden mit dem integrierten ImageGen erzeugt. Die Vorgabe für alle Motive war ein realistisches 16:9-Sportfoto mit dunkler neutraler Umgebung, gerichteter Beleuchtung, ruhigem Kopf- und Fußbereich für die Metadaten und ohne Sender- oder Sportmarken. Die Sujets sind ein Sprungwurf im Frauenhandball, ein Ballträger im American Football, ein sportlicher Kick im MMA-Käfig und der Abwurf eines Darts auf die Scheibe. Die JPEG-Dateien liegen in den gemeinsamen Compose-Ressourcen.
+
+## Sportmotive in der Mac-Vorschau 1.0.3
+
+Android TV und macOS nutzen dieselbe Zuordnung von Sportarten zu den gebündelten Actionmotiven. Damit erscheinen auch auf dem Mac Handball, American Football, Kampfsport und Darts mit ihren eigenen Bildern. Der Mac nutzt außerdem denselben erweiterten Wappenkatalog wie die TV-Vorschau. Für unbekannte Mannschaften bleibt das Kürzel verfügbar.

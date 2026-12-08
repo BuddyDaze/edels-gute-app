@@ -45,22 +45,53 @@ JDK 17 und Android SDK 36 werden benötigt. `ANDROID_HOME` zeigt auf das SDK. De
 
 Die Debug-APK ist direkt installierbar. Der Gradle-Release-Build ist unsigniert. Die mitgelieferte APK ist ein Release-Build mit deaktiviertem Debugging und lokalem Android-Testschlüssel.
 
-## KMP-Vorschau
+## Plattformübergreifende Vorschauen
 
-Die Vorschau verwendet `app.edelssport.preview` und erscheint als **Edels Sport Vorschau**. Sie zeigt den Sendeplan im B-V2-Layout, nutzt lokale Cachedaten und öffnet ARD und ZDF nativ. Weitere Sender mit veröffentlichtem Player-Link öffnen den WebView-Originalplayer. Der normale Android-Build verwendet `:app` im Projektstamm. Der Vorschau-Build verwendet denselben Gradle Wrapper mit einem eigenen Build unter `preview/`. [P1-Prüfprotokoll](docs/P1-PRUEFPROTOKOLL.md)
+Die Builds unter `preview/` teilen Sendeplanregeln, Kartendarstellung, Design-Tokens und Ressourcen über Kotlin Multiplatform und Compose Multiplatform. Den verifizierten Stand pro Plattform dokumentieren der [Architekturplan](docs/ARCHITEKTUR.md) und das [Prüfprotokoll](docs/VORSCHAU-PRUEFPROTOKOLL.md).
+
+### Google TV, Fire OS und Android Mobile
+
+[Edels Sport KMP Preview 0.2.7](dist/Edels-Sport-KMP-Preview-0.2.7.apk) installiert sich als **Edels Sport Vorschau** mit der Paket-ID `app.edelssport.preview`. Fernsehgeräte öffnen das D-Pad-Layout. Android Mobile öffnet das Touch-Raster. ARD und ZDF verwenden Media3. Weitere veröffentlichte Sender verwenden den Originalplayer in der WebView. Der Vorschau-Release ist minifiziert und mit dem lokalen Testschlüssel signiert. Mindestversion ist Android 9.
 
 ```sh
 ./gradlew -p preview :androidApp:assembleRelease :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:jvmTest
-adb -s TV_SERIAL install -r preview/androidApp/build/outputs/apk/release/androidApp-release.apk
+adb -s DEVICE_SERIAL install -r preview/androidApp/build/outputs/apk/release/androidApp-release.apk
 ```
 
-Das aktuelle Artefakt liegt unter [dist/Edels-Sport-KMP-Preview-0.2.2.apk](dist/Edels-Sport-KMP-Preview-0.2.2.apk). Der für TV-Tests optimierte Release-Build verwendet denselben lokalen Testschlüssel wie die Debug-Vorschau. Die Vorschau setzt Android 9 voraus. Ohne Netz zeigt sie einen zuvor gespeicherten Sendeplan. Der erste Build lädt fehlende Abhängigkeiten. Auf macOS mit Xcode baut folgender Aufruf je ein Framework für iOS-Geräte und den iOS-Simulator.
+Der lokale Referenzstand `v0.2.3` ist unter [dist/baseline-0.2.3/](dist/baseline-0.2.3/) als signierte APK, Git-Bundle und `SHA256SUMS` gesichert.
+
+### macOS
+
+[Edels Sport Mac 1.0.8](dist/Edels-Sport-DAZN-Mac-1.0.8.dmg) ist die lokale Vorschau für Apple Silicon ab macOS 13. Direkte HLS-Routen verwenden AVPlayer, veröffentlichte Player und der Chat verwenden WebKit. Für den laufenden CryptPad-Abruf braucht die App lokal Chrome, Brave oder Chromium. Ein gespeicherter Plan ist auch offline lesbar.
 
 ```sh
-./gradlew -p preview :shared:linkDebugFrameworkIosArm64 :shared:linkDebugFrameworkIosSimulatorArm64
+./gradlew -p preview :desktopApp:run
+./gradlew -p preview :desktopApp:packageDmg
 ```
 
-Der Quellstand für 0.2.3 ist mit `v0.2.3` markiert. [dist/baseline-0.2.3/](dist/baseline-0.2.3/) enthält die signierte Referenz-APK, ein eigenständig klonbares Git-Bundle und `SHA256SUMS`. Prüfen mit `shasum -a 256 -c SHA256SUMS` im Sicherungsordner. Die Sicherung enthält keine privaten Signierschlüssel. Der [Architekturplan](docs/ARCHITEKTUR.md) beschreibt die nächsten Schritte.
+Die Mac-Paketierung wurde mit Xcode und Temurin JDK 17 geprüft. Das DMG ist ein lokaler Testbuild.
+
+### iOS / iPadOS
+
+Das Projekt [EdelsSportPreview.xcodeproj](preview/iosApp/EdelsSportPreview.xcodeproj) baut den gemeinsamen Kotlin-Kern über einen Xcode-Buildschritt. Die Vorschau verwendet ein Touch-Raster, AVPlayer und WKWebView. Das lokale Mindestziel ist iOS/iPadOS 16. Für die Installation auf echten Geräten braucht der Build eine passende Entwicklungssignatur.
+
+```sh
+xcodebuild -project preview/iosApp/EdelsSportPreview.xcodeproj \
+  -target EdelsSportPreview -configuration Debug -sdk iphonesimulator \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+```
+
+### Web / PWA
+
+Die [statische Web-Vorschau](dist/Edels-Sport-Web-Preview-0.1.0.zip) ist für Cloudflare Pages vorbereitet. Der Release-Build liefert HTML, Wasm, Ressourcen, Manifest und Service Worker. Nach dem ersten erfolgreichen Onlinebesuch lassen sich App und gespeicherter Plan offline öffnen.
+
+```sh
+./gradlew -p preview :webApp:wasmJsBrowserDistribution
+python3 -m http.server 8080 --bind 127.0.0.1 \
+  --directory preview/webApp/build/dist/wasmJs/productionExecutable
+```
+
+Für Cloudflare Pages den Inhalt von `preview/webApp/build/dist/wasmJs/productionExecutable` als Build-Ausgabe verwenden. Die PWA liest optional eine gleichursprüngliche `schedule.json` mit `Content-Type: application/json`. Die Browser-Origin-Regeln sperren den DOM-Zugriff auf den fremden CryptPad-Embed. Bis eine freigegebene Publikation verfügbar ist, zeigt ein neuer Web-Cache den Planstatus „Sendeplan derzeit nicht verfügbar“. [Cloudflare Pages](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/) · [Datenvertrag und Prüfungen](docs/VORSCHAU-PRUEFPROTOKOLL.md)
 
 ## Für den ursprünglichen Prototyp geprüfte Grundlagen
 

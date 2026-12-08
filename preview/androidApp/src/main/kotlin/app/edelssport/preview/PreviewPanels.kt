@@ -18,95 +18,25 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.clickable
 import app.edelssport.SiteFilters
 import app.edelssport.configureBlockedWebContent
 import app.edelssport.shared.data.ProgrammeState
+import app.edelssport.shared.ui.ScheduleScreen
 import kotlin.time.Instant
 
-@DrawableRes
-internal fun crestResource(key: String): Int? = when (key) {
-    "edels_mark" -> R.drawable.edels_mark
-    "club_schalke" -> R.drawable.club_schalke
-    "club_dortmund" -> R.drawable.club_dortmund
-    "club_hsv" -> R.drawable.club_hsv
-    "club_werder" -> R.drawable.club_werder
-    "club_gladbach" -> R.drawable.club_gladbach
-    "club_union" -> R.drawable.club_union
-    "club_stuttgart" -> R.drawable.club_stuttgart
-    "league_bundesliga" -> R.drawable.league_bundesliga
-    "league_bundesliga_2" -> R.drawable.league_bundesliga_2
-    "league_dfb_pokal" -> R.drawable.league_dfb_pokal
-    else -> null
-}
-
-internal fun Context.schedulePanel(state: () -> ProgrammeState, now: () -> Instant, close: () -> Unit): ComposeView =
+/** The plan as a table; [play] starts the station behind an entry, [focusEventId] is the entry to land on again. */
+internal fun Context.schedulePanel(
+    state: () -> ProgrammeState,
+    now: () -> Instant,
+    tv: Boolean,
+    close: () -> Unit,
+    play: (String) -> Unit,
+    focusEventId: String? = null,
+): ComposeView =
     ComposeView(this).apply {
         setContent {
-            val current = state()
-            val heading = TextStyle(ComposeColor.White, 22.sp, fontWeight = FontWeight.Bold)
-            val text = TextStyle(ComposeColor(0xFFF4F4F5), 14.sp)
-            val returnFocus = remember { FocusRequester() }
-            Column(Modifier.fillMaxSize().background(ComposeColor(0xFF090909)).padding(32.dp)) {
-                Row(Modifier.fillMaxWidth()) {
-                    BasicText("Sendeplan", Modifier.weight(1f), style = heading)
-                    BasicText(
-                        "Zurück",
-                        Modifier.focusRequester(returnFocus).background(ComposeColor(0xFF252527))
-                            .clickable(onClick = close).padding(10.dp),
-                        style = text,
-                    )
-                }
-                scheduleMessage(current.scheduleStatus(now()))?.let {
-                    BasicText(it, Modifier.padding(vertical = 10.dp), style = text)
-                }
-                val entries = current.programme?.rows.orEmpty()
-                if (entries.isNotEmpty()) {
-                    LazyColumn(Modifier.padding(top = 12.dp).fillMaxWidth()) {
-                        itemsIndexed(listOf(listOf("Uhrzeit", "Sender", "Veranstaltung", "Info / Ersatz")) + entries) { index, cells ->
-                            var focused by remember { mutableStateOf(false) }
-                            val background = when {
-                                focused -> ComposeColor(0xFF383222)
-                                index % 2 == 0 -> ComposeColor(0xFF1A1A1B)
-                                else -> ComposeColor(0xFF090909)
-                            }
-                            Row(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
-                                .focusable(enabled = index > 0).background(background).padding(8.dp)) {
-                                cells.forEachIndexed { column, value ->
-                                    BasicText(
-                                        value,
-                                        Modifier.weight(if (column == 2) 2.7f else 1f).padding(end = 8.dp),
-                                        style = if (index == 0) text.copy(color = ComposeColor(0xFFFFDB58), fontWeight = FontWeight.Bold) else text,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            LaunchedEffect(Unit) { returnFocus.requestFocus() }
+            ScheduleScreen(state(), now(), close, compact = !tv, requestInitialFocus = tv, onPlay = play, focusEventId = focusEventId)
         }
     }
 
@@ -122,20 +52,25 @@ internal class PreviewChat(context: Context, private val filters: SiteFilters, c
     private var failed = false
 
     init {
+        val density = resources.displayMetrics.density
         val back = Button(context).apply {
             text = "Zurück"
+            textSize = 13f
+            minHeight = 0
+            minimumHeight = 0
+            setPadding((14 * density).toInt(), (4 * density).toInt(), (14 * density).toInt(), (4 * density).toInt())
             setOnClickListener { close() }
         }
         val header = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            val title = TextView(context).apply { text = "Sportchat"; textSize = 24f; setTextColor(Color.WHITE) }
+            val title = TextView(context).apply { text = "Sportchat"; textSize = 16f; setTextColor(Color.WHITE) }
             addView(title, LinearLayout.LayoutParams(0, -2, 1f))
             addView(back)
         }
         val content = FrameLayout(context)
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            val padding = (24 * resources.displayMetrics.density).toInt()
+            val padding = (8 * resources.displayMetrics.density).toInt()
             setPadding(padding, padding, padding, padding)
             addView(header, LinearLayout.LayoutParams(-1, -2))
             addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -172,6 +107,22 @@ internal class PreviewChat(context: Context, private val filters: SiteFilters, c
         view.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) = request.deny()
         }
+        // The chat lives in a cross-origin frame, so page zoom cannot reach it. Lay the page out on a canvas
+        // 1/scale larger and shrink the whole view instead: more, older messages fit on one screen.
+        view.pivotX = 0f
+        view.pivotY = 0f
+        view.scaleX = CHAT_SCALE
+        view.scaleY = CHAT_SCALE
+        content.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+            val width = ((right - left) / CHAT_SCALE).toInt()
+            val height = ((bottom - top) / CHAT_SCALE).toInt()
+            val params = view.layoutParams
+            if (width > 0 && height > 0 && (params.width != width || params.height != height)) {
+                params.width = width
+                params.height = height
+                view.layoutParams = params
+            }
+        }
         content.addView(view, LayoutParams(-1, -1))
         content.addView(status, LayoutParams(-1, -1))
         view.loadUrl(CHAT_URL)
@@ -197,6 +148,7 @@ internal class PreviewChat(context: Context, private val filters: SiteFilters, c
 
     private companion object {
         const val CHAT_URL = "https://stube-sport.chatango.com/"
+        const val CHAT_SCALE = .62f
 
         fun chatPage(uri: Uri): Boolean =
             chatHost(uri) && uri.host == "stube-sport.chatango.com" && uri.path.orEmpty() in setOf("", "/", "/group")

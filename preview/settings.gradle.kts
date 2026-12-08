@@ -6,13 +6,5 @@ pluginManagement {
     }
 }
 
-dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-
 rootProject.name = "EdelsSportPreview"
-include(":androidApp", ":shared")
+include(":androidApp", ":shared", ":desktopApp", ":webApp")

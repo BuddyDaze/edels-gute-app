@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <title>Edels Sport Vorschau</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <style>
+    html, body { height: 100%; margin: 0; background: #090909; color: #f4f4f5; font: 16px system-ui, sans-serif; }
+    #app { width: 100%; height: 100%; overflow: hidden; }
+    dialog { box-sizing: border-box; width: min(94vw, 880px); border: 1px solid #444; border-radius: 12px; color: inherit; background: #1a1a1b; padding: 16px; }
+    dialog::backdrop { background: #000c; }
+    dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    dialog video { width: 100%; max-height: 65vh; background: #090909; }
+    dialog a { color: #ffdb58; }
+    dialog button { min-height: 44px; padding: 8px 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <dialog id="player" aria-labelledby="player-title">
+    <header>
+      <strong id="player-title"></strong>
+      <form method="dialog"><button>Zurück</button></form>
+    </header>
+    <video id="video" controls playsinline></video>
+    <p id="player-error" role="status" hidden></p>
+    <a id="official-player" target="_blank" rel="noopener noreferrer">Beim Sender öffnen</a>
+  </dialog>
+  <script src="./platform.js"></script>
+  <script src="./edels-sport.js"></script>
+</body>
+</html>

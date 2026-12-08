@@ -1,5 +1,7 @@
 package app.edelssport.shared.playback
 
+import app.edelssport.shared.data.ProgrammeState
+
 /** A browser route is only provided by an explicitly authorized registry. */
 sealed interface PlaybackRoute {
     data class NativeHls(val url: String) : PlaybackRoute
@@ -57,4 +59,14 @@ interface PlaybackSession {
     fun retry()
     fun stop()
     fun release()
+}
+
+data class PlaybackSelection(val title: String, val route: PlaybackRoute)
+
+fun ProgrammeState.selection(id: String, resolver: PlaybackResolver = PlaybackResolver()): PlaybackSelection? {
+    val station = senders.firstOrNull { id == "station:$it" }
+    val event = programme?.events?.firstOrNull { it.id == id }
+    val title = station ?: event?.title ?: return null
+    val sender = station ?: event?.sender.orEmpty()
+    return PlaybackSelection(title, resolver.resolvePublished(sender, event?.info, senders))
 }

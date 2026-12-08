@@ -2,6 +2,10 @@ package app.edelssport.preview
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.app.UiModeManager
+import android.content.res.Configuration
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,31 +18,41 @@ import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
-import androidx.compose.foundation.Image
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.res.painterResource
-import app.edelssport.OriginalPlayer
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import app.edelssport.SiteFilters
 import app.edelssport.preview.data.OpenLigaDb
 import app.edelssport.preview.data.ScheduleProvider
 import app.edelssport.preview.data.ScheduleStore
+import app.edelssport.preview.playback.BrowserPlayer
 import app.edelssport.preview.playback.PlaybackController
+import app.edelssport.shared.data.PlanAttemptDeadline
+import app.edelssport.shared.data.PlanRefreshInterval
 import app.edelssport.shared.data.ProgrammeState
+import app.edelssport.shared.data.planRetryDelay
+import app.edelssport.shared.data.record
 import app.edelssport.shared.playback.PlaybackError
-import app.edelssport.shared.playback.PlaybackResolver
 import app.edelssport.shared.playback.PlaybackRoute
+import app.edelssport.shared.playback.PlaybackSelection
 import app.edelssport.shared.playback.PlaybackState
+import app.edelssport.shared.playback.selection
+import app.edelssport.shared.ui.BundledImage
 import app.edelssport.shared.ui.CHAT_FOCUS_ID
 import app.edelssport.shared.ui.SCHEDULE_FOCUS_ID
+import app.edelssport.shared.ui.TouchHomeScreen
 import app.edelssport.shared.ui.TvHomeScreen
+import app.edelssport.shared.ui.tvHome
 import java.util.concurrent.Executors
 import kotlin.time.Clock
 
@@ -51,22 +65,37 @@ class PreviewActivity : ComponentActivity() {
     private val filters by lazy { SiteFilters(assets) }
     private val handler = Handler(Looper.getMainLooper())
     private val worker = Executors.newFixedThreadPool(2)
-    private val playbackResolver = PlaybackResolver()
+    // Schedule attempts get threads of their own: a name lookup that never answers (seen on an emulator whose host
+    // changed networks) must neither block the next attempt nor queue behind the sports results on [worker].
+    private val planWorker = Executors.newCachedThreadPool { task -> Thread(task, "Sendeplan").apply { isDaemon = true } }
+    private var planFailures = 0
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    /** Ends an attempt that is still running at the deadline, wherever it hangs, so later attempts can start. */
+    private val planWatchdog = Runnable {
+        if (!refreshing) return@Runnable
+        Log.w(TAG, "Sendeplanabruf: Zeitlimit von ${PlanAttemptDeadline.inWholeSeconds} s überschritten")
+        abandonSchedule()
+        completePlan(null)
+    }
     private var playback: PlaybackController? = null
-    private var originalPlayer: OriginalPlayer? = null
+    private var browser: BrowserPlayer? = null
+    private var playbackPanel: FrameLayout? = null
+    /** The schedule entry the open player was started from; Back returns there. */
+    private var scheduleEntry: String? = null
     private var schedule: ScheduleProvider? = null
     private var data by mutableStateOf(ProgrammeState())
     private var now by mutableStateOf(Clock.System.now())
-    private var filter by mutableStateOf("all")
+    private var filter by mutableStateOf("FOOTBALL")
     private var focus by mutableStateOf<String?>(null)
     private var restoreToken by mutableStateOf(0)
     private var overlay = Overlay.NONE
     private var generation = 0
     private var refreshing = false
     private var sportsLoading = false
-    private var lastPlan: Long? = null
+    private var nextPlanAttemptAt = 0L
     private var lastSports: Long? = null
     private var started = false
+    private var isTv = false
     @Volatile private var homeVisible = false
 
     private enum class Overlay { NONE, PLAYBACK, SCHEDULE, CHAT }
@@ -83,27 +112,51 @@ class PreviewActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isTv = getSystemService(UiModeManager::class.java).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+        // Building the ad/tracker rules takes seconds on a Fire TV stick; do it before a player needs them.
+        worker.execute { runCatching { filters } }
         store = ScheduleStore(this)
         sports = OpenLigaDb(this)
         data = ProgrammeState(
             programme = store.read(),
             senders = store.readSenders(),
             senderDirectoryCheckedAt = store.readSenderDirectoryTime(),
+            seen = store.readSeen(),
         )
+        data.programme?.let { cached ->
+            val age = now.toEpochMilliseconds() - cached.savedAt.toEpochMilliseconds()
+            if (age in 0 until PlanRefreshInterval.inWholeMilliseconds) {
+                nextPlanAttemptAt = SystemClock.elapsedRealtime() + PlanRefreshInterval.inWholeMilliseconds - age
+            }
+        }
         screen = FrameLayout(this).apply { setBackgroundColor(PREVIEW_BACKGROUND) }
         home = ComposeView(this).apply {
             setContent {
-                val board = remember(data, now, filter) { data.tvHome(now, filter, null, 0) }
+                val board = remember(data, now, filter) { data.tvHome(now, filter) }
+                if (!isTv) {
+                    TouchHomeScreen(board, { filter = it }, ::openCard, { openSchedule() }, ::openChat)
+                    return@setContent
+                }
+                // Give the D-pad a starting point: the first card, once the programme has loaded.
+                val firstCard = board.rows.firstOrNull { it.id != "stations" && it.cards.isNotEmpty() }?.cards?.first()?.id
+                var startFocused by remember { mutableStateOf(false) }
+                LaunchedEffect(firstCard) {
+                    if (!startFocused && firstCard != null && this@PreviewActivity.overlay == Overlay.NONE) {
+                        startFocused = true
+                        focus = firstCard
+                        restoreToken++
+                    }
+                }
                 TvHomeScreen(
                     board.copy(focusedCardId = focus, restoreFocusToken = restoreToken),
                     onFilterSelected = { filter = it },
                     onCardSelected = ::openCard,
                     onCardFocused = { if (focus == it) focus = null },
-                    artwork = { key: String, modifier: Modifier ->
-                        crestResource(key)?.let { Image(painterResource(it), null, modifier) }
-                    },
-                    onSchedule = ::openSchedule,
+                    // Competition plates, station logos and club crests all come from the shared catalogue.
+                    artwork = { key: String, modifier: Modifier -> BundledImage(key, modifier) },
+                    onSchedule = { openSchedule() },
                     onChat = ::openChat,
+                    onRetry = ::retrySchedule,
                 )
             }
         }
@@ -113,20 +166,56 @@ class PreviewActivity : ComponentActivity() {
             setBackgroundColor(PREVIEW_BACKGROUND)
         }
         screen.addView(panel, FrameLayout.LayoutParams(-1, -1))
+        if (!isTv) {
+            ViewCompat.setOnApplyWindowInsetsListener(screen) { view, insets ->
+                val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+                WindowInsetsCompat.CONSUMED
+            }
+        }
         setContentView(screen)
-        enterImmersiveMode()
+        if (isTv) enterImmersiveMode()
         onBackPressedDispatcher.addCallback(this) {
+            if (overlay == Overlay.PLAYBACK) {
+                if (browser?.handleBack() != true) closePlayback()
+                return@addCallback
+            }
             if (overlay != Overlay.NONE) closePanel() else finish()
         }
     }
 
+    /**
+     * Hardware keyboards and gamepads: Esc, B and (outside the chat) Backspace behave like Back, so a player or
+     * panel can be left without a remote. The home screen keeps its own Back handling.
+     *
+     * RestrictedApi is a false positive here: this overrides the public Activity.dispatchKeyEvent, which lint
+     * attributes to the library-internal override in androidx.core's ComponentActivity.
+     */
+    @SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val back = when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_ESCAPE, android.view.KeyEvent.KEYCODE_BUTTON_B -> true
+            android.view.KeyEvent.KEYCODE_DEL -> overlay == Overlay.PLAYBACK || overlay == Overlay.SCHEDULE
+            else -> false
+        }
+        if (back && overlay != Overlay.NONE) {
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                onBackPressedDispatcher.onBackPressed()
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     private fun refreshSchedule() {
         val elapsed = SystemClock.elapsedRealtime()
-        if (refreshing || lastPlan?.let { elapsed - it < 300_000 } == true) return
+        if (refreshing || elapsed < nextPlanAttemptAt) return
         refreshing = true
-        lastPlan = elapsed
+        Log.i(TAG, if (planFailures == 0) "Sendeplanabruf gestartet" else "Sendeplanabruf gestartet (Versuch ${planFailures + 1})")
         val request = ++generation
-        worker.execute {
+        handler.removeCallbacks(planWatchdog)
+        handler.postDelayed(planWatchdog, PlanAttemptDeadline.inWholeMilliseconds)
+        planWorker.execute {
             val result = runCatching { ScheduleProvider.discover() }
             val protection = if (result.getOrNull()?.embed != null) runCatching { filters }.getOrNull() else null
             runOnUiThread {
@@ -139,7 +228,11 @@ class PreviewActivity : ComponentActivity() {
                 }
                 val embed = source?.embed
                 if (embed == null || protection == null) {
-                    Log.i(TAG, "Sendeplan-Verzeichnis oder Einbettung nicht verfügbar")
+                    Log.w(TAG, when {
+                        source == null -> "Sendeplan-Verzeichnis nicht erreichbar: ${result.exceptionOrNull()?.javaClass?.simpleName}"
+                        embed == null -> "Sendeplan-Verzeichnis ohne Planeinbettung"
+                        else -> "Inhaltsfilter für den Planleser nicht verfügbar"
+                    })
                     completePlan(null)
                     return@runOnUiThread
                 }
@@ -153,15 +246,30 @@ class PreviewActivity : ComponentActivity() {
         }
     }
 
+    private fun retrySchedule() {
+        nextPlanAttemptAt = 0L
+        data = data.copy(refreshFailed = false)
+        refreshSchedule()
+    }
+
     private fun completePlan(rows: List<List<String>>?) {
+        handler.removeCallbacks(planWatchdog)
         schedule = null
         refreshing = false
         now = Clock.System.now()
         val previous = data.programme
         val programme = rows?.let { store.replace(it, previous, now) }
         if (programme != null && programme.rows != previous?.rows) lastSports = null
-        data = data.copy(programme = programme ?: previous, refreshFailed = programme == null)
-        Log.i(TAG, if (programme == null) "Sendeplan unverändert" else "Sendeplan validiert: ${programme.events.size} Sendungen")
+        // Remember what the plan listed, so the station row follows the last 28 days, not just today.
+        val seen = data.seen.record(programme ?: previous, now)
+        if (seen != data.seen) store.storeSeen(seen)
+        data = data.copy(programme = programme ?: previous, refreshFailed = programme == null, seen = seen)
+        // After a failure try again soon (30 s, 1 min, 2 min), after a success in the regular interval.
+        planFailures = if (programme == null) planFailures + 1 else 0
+        val wait = planRetryDelay(planFailures)
+        nextPlanAttemptAt = SystemClock.elapsedRealtime() + wait.inWholeMilliseconds
+        Log.i(TAG, if (programme == null) "Sendeplan nicht aktualisiert, nächster Versuch in ${wait.inWholeSeconds} s"
+            else "Sendeplan validiert: ${programme.events.size} Sendungen")
         refreshResults()
     }
 
@@ -184,13 +292,59 @@ class PreviewActivity : ComponentActivity() {
         }
     }
 
-    private fun cancelSchedule() {
-        if (!refreshing) return
+    /** Drops the running attempt; a late answer from its thread or plan page is ignored. */
+    private fun abandonSchedule() {
         generation++
+        handler.removeCallbacks(planWatchdog)
         schedule?.close()
         schedule = null
+    }
+
+    /**
+     * A player, the chat or leaving the app interrupts a running attempt. That is no failure: the attempt is made
+     * again as soon as the home screen is back, instead of waiting for the next interval.
+     */
+    private fun cancelSchedule() {
+        if (!refreshing) return
+        abandonSchedule()
         refreshing = false
-        lastPlan = null
+        nextPlanAttemptAt = 0L
+        Log.i(TAG, "Sendeplanabruf unterbrochen, wird nachgeholt")
+    }
+
+    /**
+     * Back online after failed attempts: try now rather than at the next retry step. "Online" is a new default
+     * network (Wi-Fi back after standby) or the app's network being unblocked again (data saver, firewall).
+     */
+    private fun watchNetwork() {
+        if (networkCallback != null) return
+        val manager = getSystemService(ConnectivityManager::class.java) ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = retryOnNetwork()
+
+            override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
+                if (!blocked) retryOnNetwork()
+            }
+        }
+        runCatching { manager.registerDefaultNetworkCallback(callback) }
+            .onSuccess { networkCallback = callback }
+            .onFailure { Log.w(TAG, "Netzwerkbeobachtung nicht verfügbar: ${it.javaClass.simpleName}") }
+    }
+
+    private fun retryOnNetwork() {
+        handler.post {
+            if (!started || planFailures == 0 || refreshing) return@post
+            if (overlay != Overlay.NONE && overlay != Overlay.SCHEDULE) return@post
+            Log.i(TAG, "Netzwerk verfügbar, Sendeplan wird erneut abgerufen")
+            nextPlanAttemptAt = 0L
+            refreshSchedule()
+        }
+    }
+
+    private fun unwatchNetwork() {
+        val callback = networkCallback ?: return
+        networkCallback = null
+        runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(callback) }
     }
 
     private fun showPanel(kind: Overlay) {
@@ -205,79 +359,142 @@ class PreviewActivity : ComponentActivity() {
     }
 
     private fun openCard(id: String) {
-        val station = data.senders.firstOrNull { id == "station:$it" }
-        val event = data.programme?.events?.firstOrNull { it.id == id }
-        if (station == null && event == null) return
-        val sender = station ?: event?.sender.orEmpty()
-        val route = playbackResolver.resolvePublished(sender, event?.info, data.senders)
+        val selection = data.selection(id) ?: return
         focus = id
+        openPlayback(selection)
+    }
+
+    private fun openPlayback(selection: PlaybackSelection) {
+        val route = selection.route
         showPanel(Overlay.PLAYBACK)
+        val surface = FrameLayout(this).also { playbackPanel = it }
+        panel.addView(surface, FrameLayout.LayoutParams(-1, -1))
+        val spinner = ProgressBar(this).apply { isIndeterminate = true }
         val status = TextView(this).apply {
             textSize = 19f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(px(24), px(14), px(24), px(14))
         }
+        val retry = Button(this).apply { text = "Erneut versuchen" }
         val back = Button(this).apply {
             text = "Zurück"
-            setOnClickListener { closePanel() }
+            setOnClickListener { closePlayback() }
+        }
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            addView(retry)
+            addView(back)
         }
         val message = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(PREVIEW_BACKGROUND)
+            addView(spinner, LinearLayout.LayoutParams(px(48), px(48)))
             addView(status)
-            addView(back)
+            addView(actions)
         }
         val playerContainer = FrameLayout(this)
-        panel.addView(playerContainer, FrameLayout.LayoutParams(-1, -1))
-        panel.addView(message, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        val requestedAt = SystemClock.elapsedRealtime()
+        surface.addView(playerContainer, FrameLayout.LayoutParams(-1, -1))
+        surface.addView(message, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        if (!isTv) {
+            val close = Button(this).apply {
+                text = "Zurück"
+                setOnClickListener { closePlayback() }
+            }
+            surface.addView(close, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
+        }
+        var requestedAt = SystemClock.elapsedRealtime()
         fun updatePlayer(state: PlaybackState) {
             Log.i(TAG, "Player: ${state.javaClass.simpleName}")
+            val failed = state is PlaybackState.Failed
             val text = when (state) {
                 PlaybackState.Idle, PlaybackState.Paused, PlaybackState.Ready, PlaybackState.Playing, PlaybackState.Ended -> null
-                PlaybackState.Loading -> "${station ?: event?.title} wird geöffnet …"
+                PlaybackState.Loading -> "${selection.title} wird geöffnet …"
                 PlaybackState.Buffering -> "Wiedergabe wird gepuffert …"
                 is PlaybackState.Failed -> playerError(state.error)
             }
             message.visibility = if (text == null) View.GONE else View.VISIBLE
-            playerContainer.visibility = if (state is PlaybackState.Failed) View.INVISIBLE else View.VISIBLE
+            // Keep the picture visible while only buffering; hide it behind errors and the first load.
+            message.setBackgroundColor(if (state == PlaybackState.Buffering) 0x66000000 else PREVIEW_BACKGROUND)
+            playerContainer.visibility = if (failed) View.INVISIBLE else View.VISIBLE
+            spinner.visibility = if (failed) View.GONE else View.VISIBLE
             status.text = text
-            back.visibility = if (state is PlaybackState.Failed) View.VISIBLE else View.GONE
-            if (state is PlaybackState.Failed) back.requestFocus()
+            actions.visibility = if (failed && (isTv || route !is PlaybackRoute.Unavailable)) View.VISIBLE else View.GONE
+            retry.visibility = if (failed && (state as PlaybackState.Failed).error != PlaybackError.Unavailable) View.VISIBLE else View.GONE
+            if (isTv && failed) (if (retry.visibility == View.VISIBLE) retry else back).requestFocus()
         }
-        if (route is PlaybackRoute.PublishedPlayer) {
-            updatePlayer(PlaybackState.Loading)
-            worker.execute {
-                val protection = runCatching { filters }.getOrNull()
-                runOnUiThread {
-                    if (isDestroyed || playerContainer.parent !== panel) return@runOnUiThread
-                    val view = protection?.let { runCatching { OriginalPlayer(this, route.sender, it) }.getOrNull() }
-                    if (view == null) {
-                        updatePlayer(PlaybackState.Failed(PlaybackError.Browser))
-                    } else {
-                        originalPlayer = view
-                        playerContainer.addView(view, FrameLayout.LayoutParams(-1, -1))
-                        updatePlayer(PlaybackState.Ready)
-                        view.requestFocus()
-                        Log.i(TAG, "Originalplayer geöffnet: ${route.sender}")
+        val page = when (route) {
+            is PlaybackRoute.PublishedPlayer -> BrowserPlayer.Page.Sender(route.sender)
+            is PlaybackRoute.Browser -> BrowserPlayer.Page.Link(route.url)
+            else -> null
+        }
+        fun open() {
+            requestedAt = SystemClock.elapsedRealtime()
+            if (page != null) {
+                updatePlayer(PlaybackState.Loading)
+                worker.execute {
+                    val protection = runCatching { filters }.getOrNull()
+                    runOnUiThread {
+                        if (isDestroyed || playbackPanel !== surface) return@runOnUiThread
+                        browser?.release()
+                        playerContainer.removeAllViews()
+                        val view = protection?.let {
+                            runCatching { BrowserPlayer(this, page, it, onState = ::updatePlayer) }.getOrNull()
+                        }
+                        if (view == null) {
+                            updatePlayer(PlaybackState.Failed(PlaybackError.Browser))
+                        } else {
+                            browser = view
+                            playerContainer.addView(view, FrameLayout.LayoutParams(-1, -1))
+                            if (page is BrowserPlayer.Page.Sender) Log.i(TAG, "Originalplayer geöffnet: ${page.name}")
+                        }
                     }
                 }
+            } else {
+                playback?.release()
+                playback = PlaybackController(playerContainer, onFirstFrame = {
+                    Log.i(TAG, "Player: erstes Bild nach ${SystemClock.elapsedRealtime() - requestedAt} ms")
+                }, onState = ::updatePlayer).also { it.start(route) }
             }
-        } else {
-            playback = PlaybackController(playerContainer, onFirstFrame = {
-                Log.i(TAG, "Player: erstes Bild nach ${SystemClock.elapsedRealtime() - requestedAt} ms")
-            }, onState = ::updatePlayer).also { it.start(route) }
         }
+        retry.setOnClickListener {
+            Log.i(TAG, "Player: Wiederholung")
+            open()
+        }
+        open()
     }
 
-    private fun openSchedule() {
+    /** Back from a player: to the schedule entry it was started from, else home. */
+    private fun closePlayback() {
+        val entry = scheduleEntry ?: return closePanel()
+        releasePanel()
+        openSchedule(entry)
+    }
+
+    private fun openSchedule(focusEventId: String? = null) {
+        scheduleEntry = null
         focus = SCHEDULE_FOCUS_ID
         showPanel(Overlay.SCHEDULE)
-        panel.addView(schedulePanel({ data }, { now }, ::closePanel), FrameLayout.LayoutParams(-1, -1))
+        panel.addView(
+            schedulePanel({ data }, { now }, isTv, ::closePanel, ::playFromSchedule, focusEventId),
+            FrameLayout.LayoutParams(-1, -1),
+        )
         handler.removeCallbacks(tick)
         tick.run()
+    }
+
+    /** A schedule entry starts the station behind it, like the matching home card would. */
+    private fun playFromSchedule(id: String) {
+        val selection = data.selection(id) ?: return
+        // Leave the click that asked for it before the schedule's view is taken down.
+        handler.post {
+            if (overlay != Overlay.SCHEDULE || isDestroyed) return@post
+            panel.removeAllViews()
+            scheduleEntry = id
+            openPlayback(selection)
+        }
     }
 
     private var chat: PreviewChat? = null
@@ -309,6 +526,7 @@ class PreviewActivity : ComponentActivity() {
     }
 
     private fun closePanel() {
+        scheduleEntry = null
         releasePanel()
         panel.visibility = View.GONE
         overlay = Overlay.NONE
@@ -320,13 +538,19 @@ class PreviewActivity : ComponentActivity() {
     }
 
     private fun releasePanel() {
-        playback?.release()
-        playback = null
-        originalPlayer?.release()
-        originalPlayer = null
+        releasePlayback()
         chat?.release()
         chat = null
         panel.removeAllViews()
+    }
+
+    private fun releasePlayback() {
+        playback?.release()
+        playback = null
+        browser?.release()
+        browser = null
+        playbackPanel?.let(panel::removeView)
+        playbackPanel = null
     }
 
     override fun onStart() {
@@ -334,17 +558,21 @@ class PreviewActivity : ComponentActivity() {
         started = true
         homeVisible = overlay == Overlay.NONE
         chat?.resume()
+        browser?.resumeContent()
         tick.run()
+        watchNetwork()
     }
 
     override fun onStop() {
         started = false
         homeVisible = false
         handler.removeCallbacks(tick)
+        unwatchNetwork()
         cancelSchedule()
         // Release media, decoder and browser surfaces before another app can take over.
-        if (overlay == Overlay.PLAYBACK) closePanel()
+        if (overlay == Overlay.PLAYBACK) closePlayback()
         chat?.pause()
+        browser?.pauseContent()
         super.onStop()
     }
 
@@ -352,13 +580,14 @@ class PreviewActivity : ComponentActivity() {
         cancelSchedule()
         handler.removeCallbacksAndMessages(null)
         worker.shutdownNow()
+        planWorker.shutdownNow()
         releasePanel()
         super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) enterImmersiveMode()
+        if (isTv && hasFocus) enterImmersiveMode()
     }
 
     @Suppress("DEPRECATION")

@@ -26,8 +26,12 @@ class ProgrammePresentationTest {
         assertEquals(ResultDisplay(null, null), confirmedResult(start - 1.minutes, start, now, now, true, score, false))
         assertEquals(ResultDisplay(null, null), confirmedResult(now, start, now, null, false, score, false))
         assertEquals(ResultDisplay(null, null), confirmedResult(now, start, now - 11.minutes, now, false, score, false))
-        assertEquals(ResultDisplay(score, ResultPhase.HALF_TIME_SCORE), confirmedResult(now, start, now, now, false, score, true))
-        assertEquals(ResultDisplay(score, ResultPhase.INTERIM_SCORE), confirmedResult(now, start, now, now, false, score, false))
+        assertEquals(ResultDisplay(score, ResultPhase.HALF_TIME_SCORE, now + 10.minutes), confirmedResult(now, start, now, now, false, score, true))
+        assertEquals(ResultDisplay(score, ResultPhase.INTERIM_SCORE, now + 10.minutes), confirmedResult(now, start, now, now, false, score, false))
+        assertEquals(
+            ResultDisplay(null, null),
+            confirmedResult(now, start, now, now, false, score, false).at(now + 10.minutes),
+        )
         assertEquals(ResultDisplay(score, ResultPhase.FINISHED), confirmedResult(now, start, start, start, true, score, false))
     }
 }

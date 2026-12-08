@@ -10,21 +10,31 @@ enum class Sport(val label: String) {
     HOCKEY("Eishockey"),
     WINTER("Wintersport"),
     AMERICAN_FOOTBALL("American Football"),
+    TENNIS("Tennis"),
+    BASKETBALL("Basketball"),
+    CYCLING("Radsport"),
     OTHER("Sport")
 }
 
-enum class Competition(val label: String, val path: String = "", val wordmark: String = "") {
-    BUNDESLIGA("Bundesliga", "bl1", "league_bundesliga"),
-    BUNDESLIGA_2("2. Bundesliga", "bl2", "league_bundesliga_2"),
-    LIGA_3("3. Liga", "bl3"),
-    POKAL("DFB-Pokal", "dfb", "league_dfb_pokal"),
-    PREMIER_LEAGUE("Premier League", "pl"),
-    CHAMPIONS_LEAGUE("Champions League", "ucl"),
-    LA_LIGA("La Liga"),
-    SERIE_A("Serie A"),
-    ADMIRAL("Admiral Bundesliga"),
-    FORMULA_1("Formel 1"),
-    NHL("NHL"),
+/** [logo] names the bundled league emblem; null where none is bundled yet, so the card falls back to the sport icon. */
+enum class Competition(val label: String, val path: String = "", val wordmark: String = "", val logo: String? = null) {
+    BUNDESLIGA("Bundesliga", "bl1", "league_bundesliga", logo = "competition_bundesliga"),
+    BUNDESLIGA_2("2. Bundesliga", "bl2", "league_bundesliga_2", logo = "competition_bundesliga_2"),
+    LIGA_3("3. Liga", "bl3", logo = "competition_liga_3"),
+    POKAL("DFB-Pokal", "dfb", "league_dfb_pokal", logo = "competition_dfb_pokal"),
+    PREMIER_LEAGUE("Premier League", "pl", logo = "competition_premier_league"),
+    CHAMPIONS_LEAGUE("Champions League", "ucl", logo = "competition_champions_league"),
+    EUROPA_LEAGUE("Europa League", logo = "competition_europa_league"),
+    CONFERENCE_LEAGUE("Conference League", logo = "competition_conference_league"),
+    /** The schedule's joint "EL/Conf.L Konfi" covers both cups at once, so neither cup's logo would be right. */
+    EUROPEAN_CUPS("Europa / Conference League"),
+    YOUTH_LEAGUE("UEFA Youth League"),
+    FRAUEN_BUNDESLIGA("Frauen-Bundesliga"),
+    LA_LIGA("La Liga", logo = "competition_la_liga"),
+    SERIE_A("Serie A", logo = "competition_serie_a"),
+    ADMIRAL("Admiral Bundesliga", logo = "competition_admiral"),
+    FORMULA_1("Formel 1", logo = "competition_formula_1"),
+    NHL("NHL", logo = "competition_nhl"),
     NFL("NFL")
 }
 
@@ -38,6 +48,32 @@ data class SportEvent(val sport: Sport, val competition: Competition?, val teams
         private val darts = Regex("""\b(darts?|pdc)\b""")
         private val combat = Regex("""\b(ufc|mma|oktagon|boxen|boxing)\b""")
         private val winter = Regex("""\b(wintersport|biathlon|ski|skispringen|rodeln|bob)\b""")
+        // The design system has symbols for these three; the live plan runs "Tennis Next Gen ATP" daily.
+        private val tennis = Regex("""\b(tennis|atp|wta|davis ?cup|billie jean king cup|wimbledon|roland garros)\b""")
+        private val basketball = Regex("""\b(basketball|nba|bbl|euroleague|eurocup)\b""")
+        private val cycling = Regex("""\b(radsport|radrennen|bahnrad|tour de france|giro d italia|vuelta)\b""")
+        private val youthLeague = Regex("""\b(u19 yl|youth league)\b""")
+        private val frauen = Regex("""\bfrauen (bl|bundesliga)\b""")
+        private val europeanCups = Regex("""\bel conf""")
+        private val konfi = Regex("""\bkonfi\b""")
+
+        /**
+         * Reads every broadcast, then lends a "Konfi" row's competition to the games that start with it on the same day
+         * ("CL Konfi" at 21:00 makes "Dortmund - Inter Mailand" at 21:00 a Champions League game).
+         */
+        fun all(events: List<Broadcast>): Map<String, SportEvent> {
+            val kinds = events.associate { it.id to from(it) }
+            val conferences = events.filter { konfi.containsMatchIn(searchText(it.title)) }
+                .mapNotNull { event -> kinds.getValue(event.id).competition?.let { event.start to it } }
+                .groupBy({ it.first }, { it.second })
+                .mapNotNull { (start, found) -> found.distinct().singleOrNull()?.let { start to it } }
+                .toMap()
+            return events.associate { event ->
+                val kind = kinds.getValue(event.id)
+                event.id to if (kind.competition == null && kind.teams != null && kind.sport == Sport.FOOTBALL) kind.copy(competition = conferences[event.start]) else kind
+            }
+        }
+
         private val football = Regex("""\b(fussball|fußball|doppelpass|liga [123]|bundesliga|konfi)\b""")
 
         fun from(event: Broadcast): SportEvent {
@@ -47,7 +83,13 @@ data class SportEvent(val sport: Sport, val competition: Competition?, val teams
             val competition = when {
                 formulaOne.containsMatchIn(text) -> Competition.FORMULA_1
                 "admiral" in text || "austria wien" in text -> Competition.ADMIRAL
-                "champions league" in text && "conference league" !in text -> Competition.CHAMPIONS_LEAGUE
+                // The schedule writes cups and leagues in its own short forms ("CL Konfi", "EL/Conf.L Konfi", "U19 YL", "Frauen BL").
+                youthLeague.containsMatchIn(text) -> Competition.YOUTH_LEAGUE
+                frauen.containsMatchIn(text) -> Competition.FRAUEN_BUNDESLIGA
+                europeanCups.containsMatchIn(text) -> Competition.EUROPEAN_CUPS
+                "champions league" in text && "conference league" !in text || Regex("""\bcl\b""").containsMatchIn(text) -> Competition.CHAMPIONS_LEAGUE
+                "europa league" in text -> Competition.EUROPA_LEAGUE
+                "conference league" in text -> Competition.CONFERENCE_LEAGUE
                 "dfb pokal" in text -> Competition.POKAL
                 "premier league" in text || "fetz pl" in text -> Competition.PREMIER_LEAGUE
                 "la liga" in text -> Competition.LA_LIGA
@@ -67,6 +109,9 @@ data class SportEvent(val sport: Sport, val competition: Competition?, val teams
                 competition == Competition.NHL || "eishockey" in text -> Sport.HOCKEY
                 competition == Competition.NFL || "american football" in text -> Sport.AMERICAN_FOOTBALL
                 winter.containsMatchIn(text) -> Sport.WINTER
+                tennis.containsMatchIn(text) -> Sport.TENNIS
+                basketball.containsMatchIn(text) -> Sport.BASKETBALL
+                cycling.containsMatchIn(text) -> Sport.CYCLING
                 teams != null || competition != null || football.containsMatchIn(text) -> Sport.FOOTBALL
                 else -> Sport.OTHER
             }

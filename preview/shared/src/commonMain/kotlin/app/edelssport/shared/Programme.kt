@@ -1,6 +1,8 @@
 package app.edelssport.shared
 
 import kotlinx.datetime.*
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 val programmeZone: TimeZone = TimeZone.of("Europe/Berlin")
@@ -15,18 +17,47 @@ data class Broadcast(
     val nextOnChannel: Instant? = null
 )
 
+/** End of the slot when the next one on the same lane is known and plausible, else null (open end). */
+fun Broadcast.plannedEnd(): Instant? = nextOnChannel?.takeIf { it <= start + SportEvent.from(this).sport.longestRun }
+
+/** Latest moment this broadcast still counts as running. */
+fun Broadcast.liveUntil(): Instant {
+    val endOfDay = start.toLocalDateTime(programmeZone).date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(programmeZone)
+    val cap = start + SportEvent.from(this).sport.longestRun
+    return minOf(nextOnChannel ?: endOfDay, endOfDay, cap)
+}
+
+private val Sport.longestRun: Duration
+    get() = when (this) {
+        Sport.FOOTBALL -> 3.hours
+        Sport.DARTS -> 5.hours
+        else -> 4.hours
+    }
+
+fun updatedProgramme(rows: List<List<String>>, previous: Programme?, now: Instant): Programme? {
+    val observedAt = previous?.takeIf { it.rows == rows }?.observedAt ?: now
+    return Programme(rows, now, observedAt).takeIf { it.events.isNotEmpty() }
+}
+
 data class Programme(val rows: List<List<String>>, val savedAt: Instant, val observedAt: Instant) {
+    private val rowEvents = mutableMapOf<Int, String>()
     val events: List<Broadcast> = buildEvents()
 
-    fun live(at: Instant): List<Broadcast> = events.filter {
-        it.start <= at && (it.nextOnChannel?.let { end -> at < end }
-            ?: (it.start.toLocalDateTime(programmeZone).date == at.toLocalDateTime(programmeZone).date))
-    }.sortedByDescending { it.start }
+    /** The broadcast a plan row stands for, so the schedule can start its station; null for day markers. */
+    fun eventAt(row: Int): Broadcast? = rowEvents[row]?.let { id -> events.firstOrNull { it.id == id } }
+
+    /** Only what is plausibly still on air: never past the next slot, the day's end, or the sport's longest usual run. */
+    fun live(at: Instant): List<Broadcast> = events.filter { it.start <= at && at < it.liveUntil() }
+        .sortedByDescending { it.start }
 
     fun upcoming(at: Instant): List<Broadcast> = events.filter { it.start > at }.sortedBy { it.start }
 
     private fun buildEvents(): List<Broadcast> {
-        val observation = observedAt.toLocalDateTime(programmeZone).date
+        val observed = observedAt.toLocalDateTime(programmeZone)
+        val timed = rows.filter { time(it.cell(0)) != null && it.cell(2).isNotBlank() }.mapNotNull { time(it.cell(0)) }
+        // A plan first seen late in the evening, after all its slots, is published for the next day.
+        val publishedForTomorrow = timed.isNotEmpty() && observed.time >= LocalTime(21, 30) && timed.all { it < observed.time }
+        val observation = if (publishedForTomorrow) observed.date.plus(1, DateTimeUnit.DAY) else observed.date
         val firstTimed = rows.indexOfFirst { time(it.cell(0)) != null && it.cell(2).isNotBlank() }
         val firstMarker = rows.indexOfFirst { it.cell(1).isBlank() && it.cell(2).isBlank() && day(it.cell(0)) != null }
         val heading = rows.getOrNull(firstMarker)?.let { day(it.cell(0)) }
@@ -36,7 +67,7 @@ data class Programme(val rows: List<List<String>>, val savedAt: Instant, val obs
             else -> nearest(observation, DayOfWeek.entries[(heading.ordinal + 6) % 7])
         }
         val items = mutableListOf<Broadcast>()
-        rows.forEach { row ->
+        rows.forEachIndexed { index, row ->
             val startCell = row.cell(0)
             val sender = row.cell(1)
             val title = row.cell(2)
@@ -47,7 +78,9 @@ data class Programme(val rows: List<List<String>>, val savedAt: Instant, val obs
                 val time = time(startCell)
                 if (time != null && title.isNotBlank()) {
                     val start = LocalDateTime(date, time).toInstant(programmeZone)
-                    items.add(Broadcast("$start:$sender:$title", sender, title, start, startCell.startsWith("c", true), row.cell(3)))
+                    val id = "$start:$sender:$title"
+                    items.add(Broadcast(id, sender, title, start, startCell.startsWith("c", true), row.cell(3)))
+                    rowEvents[index] = id
                 }
             }
         }

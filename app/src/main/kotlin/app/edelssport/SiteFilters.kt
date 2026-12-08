@@ -3,6 +3,7 @@ package app.edelssport
 import android.annotation.SuppressLint
 import android.content.res.AssetManager
 import android.net.Uri
+import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -37,9 +38,20 @@ internal class SiteFilters(assets: AssetManager) {
         val uri = request.url
         if (request.isForMainFrame && !allowedPage(uri)) return blocked()
         if (uri.scheme != "https") return null
-        val source = request.header("Referer") ?: request.header("Origin") ?: currentPage
-        return if (!request.isForMainFrame && blockedUrl(uri.toString(), source, request.resourceType())) blocked() else null
+        if (request.isForMainFrame) return null
+        val type = request.resourceType()
+        val explicit = request.header("Referer") ?: request.header("Origin")
+        // WebView does not tell us which frame sent the request. Without a Referer, an image would be
+        // judged against the top page and look third-party even inside a player frame on another host,
+        // so images then count as same-party and only host-based rules can block them.
+        val source = explicit ?: if (type == Type.IMAGE) uri.toString() else currentPage
+        val rule = blockingRule(uri.toString(), source, type) ?: return null
+        if (type == Type.IMAGE) Log.d(TAG, "blocked image ${uri.host}${uri.path} by $rule (source=${explicit ?: "none"})")
+        return blocked()
     }
+
+    private fun blockingRule(url: String, source: String, type: Int): Any? =
+        siteRules.match(url, source, type) ?: engine.match(url, source, type)
 
     fun blockedUrl(url: String, source: String, type: Int): Boolean =
         siteRules.match(url, source, type) != null || engine.match(url, source, type) != null
@@ -77,6 +89,7 @@ internal class SiteFilters(assets: AssetManager) {
     }
 
     private companion object {
+        const val TAG = "SiteFilters"
         val imageExtensions = setOf("png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "ico")
         val mediaExtensions = setOf("mp4", "webm", "m3u8", "mpd", "m4s", "ts", "aac", "mp3", "m4a", "vtt")
         val scriptExtensions = setOf("js", "mjs")

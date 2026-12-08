@@ -18,8 +18,9 @@ import app.edelssport.shared.playback.PlaybackRoute
 /** Debug-only, offline Media3 fixture. Inspect PlaybackVerification in logcat. */
 @OptIn(UnstableApi::class)
 class PlaybackVerificationActivity : ComponentActivity() {
-    private lateinit var controller: PlaybackController
+    private var controller: PlaybackController? = null
     private lateinit var surface: FrameLayout
+    private var browser: BrowserPlayer? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         surface = FrameLayout(this)
@@ -47,15 +48,17 @@ class PlaybackVerificationActivity : ComponentActivity() {
         val route = if (scenario == "browser") PlaybackResolver(mapOf("Fixture" to fixtureUrl)).resolve("Fixture")
         else PlaybackRoute.NativeHls("https://fixture.invalid/master.m3u8")
         Log.i("PlaybackVerification", "start scenario=$scenario")
-        controller.start(route)
+        controller?.start(route)
         onBackPressedDispatcher.addCallback(this) {
             Log.i("PlaybackVerification", "back")
-            controller.stop()
+            controller?.stop()
             finish()
         }
     }
+
     override fun onDestroy() {
-        controller.release()
+        controller?.release()
+        browser?.release()
         Log.i("PlaybackVerification", "released children=${surface.childCount}")
         super.onDestroy()
     }
