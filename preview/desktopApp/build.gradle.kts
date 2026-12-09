@@ -102,14 +102,18 @@ val macPackageName = "Edels Gute App"
 
 tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(buildAppleHost) }
 
-tasks.matching { it.name == "createDistributable" }.configureEach {
+// The app resources lose the executable bit on the way into the app image. Without it every player and the chat fail
+// ("Wiedergabe derzeit nicht verfügbar"), so both images, the plain one and the ProGuard one of the DMG, set it again.
+val appImageDirs = mapOf("createDistributable" to "main", "createReleaseDistributable" to "main-release")
+tasks.matching { it.name in appImageDirs }.configureEach {
+    val imageDir = appImageDirs.getValue(name)
     if (System.getProperty("os.name").startsWith("Mac")) {
         inputs.files(appleExecutable, contentRules)
     }
     doLast {
         if (System.getProperty("os.name").startsWith("Mac")) {
             val helper = layout.buildDirectory.file(
-                "compose/binaries/main/app/$macPackageName.app/Contents/app/resources/edels-apple",
+                "compose/binaries/$imageDir/app/$macPackageName.app/Contents/app/resources/edels-apple",
             ).get().asFile
             check(helper.isFile && helper.setExecutable(true, false)) { "The native Mac host must be executable." }
         }
