@@ -51,7 +51,7 @@ Die Builds unter `preview/` teilen Sendeplanregeln, Kartendarstellung, Design-To
 
 ### Google TV, Fire OS und Android Mobile
 
-[Edels Gute App Vorschau 0.2.9](dist/Edels-Gute-App-Vorschau-0.2.9.apk) installiert sich als **Edels Gute App Vorschau** mit der Paket-ID `app.edelssport.preview`. Fernsehgeräte öffnen das D-Pad-Layout. Android-Handys zeigen Programm, Sendeplan und Chat in der Navigationsleiste unten, Tablets in einer Rail links. Eine Kachel oder Sendeplanzeile öffnet auf Handy und Tablet die Wiedergabeseite: oben das Bild, darunter (Tablet: daneben) der Sportchat oder „Läuft gerade“. ARD und ZDF verwenden Media3. Weitere veröffentlichte Sender verwenden den Originalplayer in der WebView. Der Vorschau-Release ist minifiziert und mit dem lokalen Testschlüssel signiert. Mindestversion ist Android 9.
+[Edels Gute App Android 0.2.12](dist/Edels-Gute-App-Android-0.2.12.apk) installiert sich als **Edels Gute App Vorschau** mit der Paket-ID `app.edelssport.preview`. Fernsehgeräte öffnen das D-Pad-Layout. Android-Handys zeigen Programm, Sendeplan und Chat in der Navigationsleiste unten, Tablets in einer Rail links. Eine Kachel oder Sendeplanzeile öffnet auf Handy und Tablet die Wiedergabeseite: oben das Bild, darunter (Tablet: daneben) der Sportchat oder „Läuft gerade“. ARD und ZDF verwenden Media3. Weitere veröffentlichte Sender verwenden den Originalplayer in der WebView. Der Vorschau-Release ist minifiziert und mit dem lokalen Testschlüssel signiert. Mindestversion ist Android 9.
 
 ```sh
 ./gradlew -p preview :androidApp:assembleRelease :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:jvmTest

@@ -26,8 +26,8 @@ android {
         applicationId = "app.edelssport.preview"
         minSdk = 28
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.2.11-preview"
+        versionCode = 14
+        versionName = "0.2.12-preview"
     }
 
     buildTypes.named("release") {
