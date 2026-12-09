@@ -4,8 +4,7 @@
 
 <br>
 
-**Live-Sport als Fernsehprogramm.**<br>
-Ein Blick zeigt, was gerade läuft und was als Nächstes kommt. Ein Klick startet das Bild: auf dem Fernseher, dem Handy und dem Mac.
+**Live-Sport als Fernsehprogramm.**<br>Ein Blick zeigt, was gerade läuft und was als Nächstes kommt. Ein Klick startet das Bild: auf dem Fernseher, dem Handy und dem Mac.
 
 [**Download**](https://github.com/BuddyDaze/edels-gute-app/releases/latest) · [Funktionen](#funktionen) · [So funktioniert’s](#so-funktionierts) · [Selbst bauen](#selbst-bauen) · [Technik im Detail](docs/TECHNIK.md)
 
@@ -29,32 +28,24 @@ Die App zeigt nur, was im Plan steht. Es gibt kein eigenes Backend, kein Konto u
 <tr>
 <td width="50%" valign="top">
 
-🔴 **Läuft gerade**<br>
-Alle Live-Sendungen mit Fortschrittsbalken, „seit … · bis …“ und Sender.
+🔴 **Läuft gerade**<br>Alle Live-Sendungen mit Fortschrittsbalken, „seit … · bis …“ und Sender.
 
-⏭️ **Demnächst**<br>
-Was als Nächstes kommt, auch über mehrere Tage.
+⏭️ **Demnächst**<br>Was als Nächstes kommt, auch über mehrere Tage.
 
-📺 **Alle Sender**<br>
-Sortiert danach, wie oft jeder Sender in den letzten 28 Tagen lief.
+📺 **Alle Sender**<br>Sortiert danach, wie oft jeder Sender in den letzten 28 Tagen lief.
 
-🏷️ **Sportfilter**<br>
-Fußball, Handball, Darts, Eishockey, Wintersport und mehr. Es erscheinen nur die Sportarten, die gerade im Plan stehen.
+🏷️ **Sportfilter**<br>Fußball, Handball, Darts, Eishockey, Wintersport und mehr. Es erscheinen nur die Sportarten, die gerade im Plan stehen.
 
 </td>
 <td width="50%" valign="top">
 
-🗓️ **Sendeplan**<br>
-Kompakte Tagesansicht mit „Jetzt“-Linie. Jede Zeile startet ihren Sender.
+🗓️ **Sendeplan**<br>Kompakte Tagesansicht mit „Jetzt“-Linie. Jede Zeile startet ihren Sender.
 
-▶️ **Wiedergabe**<br>
-Der native Player, wo es geht, sonst der Originalplayer mit eingebautem Werbefilter.
+▶️ **Wiedergabe**<br>Der native Player, wo es geht, sonst der Originalplayer mit eingebautem Werbefilter.
 
-💬 **Chat und „Läuft gerade“**<br>
-Neben dem Bild auf Mac und Tablet, darunter auf dem Handy.
+💬 **Chat und „Läuft gerade“**<br>Neben dem Bild auf Mac und Tablet, darunter auf dem Handy.
 
-🧭 **Ehrliche Zustände**<br>
-„Aktualisiert vor 4 min“, ein gespeicherter Plan auch offline, leere Reihen bleiben leer. Nichts wird erfunden.
+🧭 **Ehrliche Zustände**<br>„Aktualisiert vor 4 min“, ein gespeicherter Plan auch offline, leere Reihen bleiben leer. Nichts wird erfunden.
 
 </td>
 </tr>
@@ -101,7 +92,7 @@ flowchart LR
 
 ## Prinzipien
 
-| | |
+| Prinzip | Was es heißt |
 | --- | --- |
 | **Plan vor Meinung** | Die App zeigt nur, was der Plan hergibt. Keine erfundenen Spielstände, keine geschätzten Minuten. |
 | **Ein Klick zum Bild** | Der kürzeste Weg führt vom Programm zum laufenden Player. |
