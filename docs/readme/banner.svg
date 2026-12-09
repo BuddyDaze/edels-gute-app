@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="Edels Gute App: Live-Sport als Programm, auf Fernseher, Handy und Mac">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1426"/>
+      <stop offset="0.55" stop-color="#090909"/>
+      <stop offset="1" stop-color="#120A0C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.18" cy="0.2" r="0.6">
+      <stop offset="0" stop-color="#1F9DE4" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#1F9DE4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ember" cx="0.92" cy="0.95" r="0.45">
+      <stop offset="0" stop-color="#FF5B63" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#FF5B63" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tile" x1="10" y1="104" x2="104" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0B1426"/>
+      <stop offset="1" stop-color="#24477F"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#FFFFFF" fill-opacity="0.05"/>
+    </pattern>
+    <clipPath id="card"><rect width="1200" height="340" rx="28"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1200" height="340" fill="url(#bg)"/>
+    <rect width="1200" height="340" fill="url(#dots)"/>
+    <rect width="1200" height="340" fill="url(#glow)"/>
+    <rect width="1200" height="340" fill="url(#ember)"/>
+
+    <!-- A row of programme tiles on the right, the first one focused and live -->
+    <g opacity="0.95">
+      <g transform="translate(790 70)">
+        <rect width="300" height="88" rx="14" fill="#1A1A1B" stroke="#1F9DE4" stroke-width="3"/>
+        <circle cx="26" cy="26" r="5" fill="#FF5B63">
+          <animate attributeName="opacity" values="1;0.3;1" dur="1.6s" repeatCount="indefinite"/>
+        </circle>
+        <rect x="40" y="20" width="92" height="12" rx="6" fill="#F4F4F5" fill-opacity="0.85"/>
+        <rect x="20" y="48" width="200" height="10" rx="5" fill="#C9C9CB" fill-opacity="0.45"/>
+        <rect x="20" y="72" width="260" height="4" rx="2" fill="#343437"/>
+        <rect x="20" y="72" width="156" height="4" rx="2" fill="#FF5B63">
+          <animate attributeName="width" values="120;200;120" dur="9s" repeatCount="indefinite"/>
+        </rect>
+      </g>
+      <g transform="translate(850 176)">
+        <rect width="300" height="88" rx="14" fill="#1A1A1B" stroke="#343437"/>
+        <circle cx="26" cy="26" r="5" fill="#FF5B63"/>
+        <rect x="40" y="20" width="120" height="12" rx="6" fill="#F4F4F5" fill-opacity="0.85"/>
+        <rect x="20" y="48" width="150" height="10" rx="5" fill="#C9C9CB" fill-opacity="0.45"/>
+        <rect x="20" y="72" width="260" height="4" rx="2" fill="#343437"/>
+        <rect x="20" y="72" width="64" height="4" rx="2" fill="#FF5B63"/>
+      </g>
+      <g transform="translate(910 282)">
+        <rect width="300" height="88" rx="14" fill="#1A1A1B" stroke="#343437"/>
+        <rect x="20" y="20" width="56" height="12" rx="6" fill="#C9C9CB" fill-opacity="0.6"/>
+        <rect x="20" y="48" width="180" height="10" rx="5" fill="#C9C9CB" fill-opacity="0.35"/>
+      </g>
+    </g>
+  </g>
+  <rect x="0.75" y="0.75" width="1198.5" height="338.5" rx="27.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5"/>
+
+  <!-- Edelweiß und E: the app's own mark (edels_mark.xml) -->
+  <g transform="translate(72 96) scale(1.35)">
+    <path fill="url(#tile)" d="M30,4H78C93,4 104,15 104,30V78C104,93 93,104 78,104H30C15,104 4,93 4,78V30C4,15 15,4 30,4Z"/>
+    <path fill="#8EB7FF" d="M39,22H85V32H52V43H77V53H52V66H85V76H39Z"/>
+    <path fill="#77A995" d="M40,69C34,73 25,88 16,88C17,80 25,70 40,69ZM38,70C33,81 47,93 54,92C55,82 47,73 38,70ZM37,70C31,66 13,65 10,58C21,53 33,60 37,70Z"/>
+    <path fill="#F4F7FF" d="M36,70C25,62 24,49 27,43C35,48 39,57 38,69C39,55 48,49 55,46C56,55 49,66 39,71C49,63 60,64 67,68C60,75 49,76 40,73C50,75 55,82 56,87C47,87 41,82 38,75C39,85 33,93 28,95C25,87 30,79 35,74C27,81 17,82 10,78C15,71 26,69 35,71C26,69 20,62 16,54C25,54 33,60 36,70Z"/>
+    <path fill="#E1CB83" d="M39,64a6,6 0,1 0,0 12a6,6 0,1 0,0 -12Z"/>
+    <path fill="#AA934E" d="M37,66a1.2,1.2 0,1 0,0 2.4a1.2,1.2 0,1 0,0 -2.4ZM41,68a1.2,1.2 0,1 0,0 2.4a1.2,1.2 0,1 0,0 -2.4ZM37,72a1.2,1.2 0,1 0,0 2.4a1.2,1.2 0,1 0,0 -2.4Z"/>
+  </g>
+
+  <g font-family="Arimo, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <!-- Live pill with a breathing dot -->
+    <g transform="translate(250 98)">
+      <rect width="92" height="34" rx="17" fill="#FF5B63" fill-opacity="0.14" stroke="#FF5B63" stroke-opacity="0.45"/>
+      <circle cx="21" cy="17" r="5.5" fill="#FF5B63">
+        <animate attributeName="opacity" values="1;0.25;1" dur="1.6s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="21" cy="17" r="5.5" fill="none" stroke="#FF5B63" stroke-width="2">
+        <animate attributeName="r" values="5.5;13" dur="1.6s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.7;0" dur="1.6s" repeatCount="indefinite"/>
+      </circle>
+      <text x="35" y="23" font-size="16" font-weight="700" letter-spacing="1.6" fill="#FF8A90">LIVE</text>
+    </g>
+
+    <text x="248" y="196" font-size="68" font-weight="700" fill="#F4F4F5" letter-spacing="-1.5">Edels Gute App</text>
+    <text x="250" y="238" font-size="22" fill="#C9C9CB">Sehen, was läuft. Mit einem Klick schauen.</text>
+
+    <!-- Device chips -->
+    <g font-size="15" font-weight="700" fill="#F4F4F5">
+      <g transform="translate(250 262)">
+        <rect width="110" height="34" rx="10" fill="#1A1A1B" stroke="#343437"/>
+        <text x="55" y="22" text-anchor="middle">Fernseher</text>
+      </g>
+      <g transform="translate(370 262)">
+        <rect width="84" height="34" rx="10" fill="#1A1A1B" stroke="#343437"/>
+        <text x="42" y="22" text-anchor="middle">Handy</text>
+      </g>
+      <g transform="translate(464 262)">
+        <rect width="64" height="34" rx="10" fill="#1A1A1B" stroke="#343437"/>
+        <text x="32" y="22" text-anchor="middle">Mac</text>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -39,6 +39,18 @@ val designSnapshot by tasks.registering(JavaExec::class) {
     outputs.upToDateWhen { false }
 }
 
+val showcaseSnapshot by tasks.registering(JavaExec::class) {
+    group = "documentation"
+    description = "Renders the README screenshots from an invented plan to build/showcase."
+    val out = layout.buildDirectory.dir("showcase")
+    classpath = snapshot.runtimeClasspath
+    mainClass.set("app.edelssport.desktop.snapshot.showcase.ShowcaseSnapshotKt")
+    timeout.set(Duration.ofMinutes(5))
+    argumentProviders.add(CommandLineArgumentProvider { listOf(out.get().asFile.absolutePath) })
+    outputs.dir(out)
+    outputs.upToDateWhen { false }
+}
+
 val supportedMacVersion = "13.0"
 val appleArchitecture = if (System.getProperty("os.arch") in listOf("arm64", "aarch64")) "arm64" else "x86_64"
 val appleSources = rootProject.layout.projectDirectory.file("apple/AppleWeb.swift")
