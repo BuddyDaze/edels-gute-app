@@ -1,19 +1,23 @@
 """Builds the device pictures of the project page (README.md) from the app's own renders.
 
 Renders first:  ./gradlew -p preview :desktopApp:showcaseSnapshot
-Then:           python3 docs/readme/make_images.py
+Then:           python3 docs/readme/make_images.py [hero] [mac] [phones] [social]   (no name: all)
 
 The renders use an invented plan (made-up clubs, "Kanal 1" to "Kanal 6"), so the pictures show no crest, league or
-station brand. Output: docs/readme/{hero,mac,phones}.jpg
+station brand. Output: docs/readme/{hero,mac,phones}.jpg and social-preview.jpg (the repo's social preview, set by
+hand under Settings › General › Social preview).
 """
 
+import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "preview/desktopApp/build/showcase"
 OUT = Path(__file__).resolve().parent
+FONTS = ROOT / "preview/shared/src/commonMain/composeResources/font"
+ICON = ROOT / "preview/desktopApp/icons/EdelsGuteApp.icns"
 
 BACKGROUND = (7, 9, 13)
 ACCENT = (31, 157, 228)  # focus blue of the app
@@ -119,7 +123,47 @@ def phones():
     save(canvas, "phones.jpg")
 
 
+def social():
+    """The social preview for link cards: 1280 x 640 (GitHub's size), drawn at 2x and scaled down."""
+    k = 2
+    w, h = 1280 * k, 640 * k
+    canvas = backdrop((w, h), [((260 * k, 150 * k), 560 * k, ACCENT, 0.30), ((1200 * k, 620 * k), 380 * k, LIVE, 0.12)])
+    draw = ImageDraw.Draw(canvas)
+    for y in range(12 * k, h, 24 * k):
+        for x in range(12 * k, w, 24 * k):
+            draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill=(20, 22, 28))
+
+    tv = device(scaled("tv-home.png", width=650 * k), bezel=10 * k, radius=16 * k)
+    place(canvas, tv, (572 * k, 104 * k), shadow=36 * k)
+    phone = device(scaled("phone-home.png", height=372 * k), bezel=9 * k, radius=36 * k)
+    place(canvas, phone, (w - 52 * k - phone.width, 214 * k), shadow=36 * k, opacity=210)
+
+    def font(weight, size):
+        return ImageFont.truetype(str(FONTS / f"arimo_{weight}.ttf"), size * k)
+
+    icon = Image.open(ICON).convert("RGBA").resize((120 * k, 120 * k), Image.LANCZOS)
+    canvas.paste(icon, (58 * k, 106 * k), icon)
+    draw = ImageDraw.Draw(canvas)
+    draw.text((72 * k, 250 * k), "Edels Gute App", font=font("bold", 56), fill=(244, 244, 245))
+    draw.text((72 * k, 332 * k), "Live-Sport als Fernsehprogramm.", font=font("medium", 29), fill=(226, 226, 230))
+    draw.text((72 * k, 378 * k), "Sehen, was läuft.", font=font("regular", 25), fill=(160, 162, 170))
+    draw.text((72 * k, 410 * k), "Mit einem Klick schauen.", font=font("regular", 25), fill=(160, 162, 170))
+
+    x = 72 * k
+    for label in ("Fernseher", "Handy", "Mac"):
+        f = font("medium", 19)
+        tw = draw.textlength(label, font=f)
+        box = (x, 478 * k, x + tw + 52 * k, 520 * k)
+        draw.rounded_rectangle(box, radius=21 * k, fill=(22, 25, 32), outline=(60, 64, 74), width=k)
+        cy = (box[1] + box[3]) / 2
+        draw.ellipse((x + 18 * k, cy - 4 * k, x + 26 * k, cy + 4 * k), fill=ACCENT)
+        draw.text((x + 34 * k, cy), label, font=f, fill=(226, 226, 230), anchor="lm")
+        x = box[2] + 12 * k
+
+    save(canvas.resize((1280, 640), Image.LANCZOS), "social-preview.jpg")
+
+
 if __name__ == "__main__":
-    hero()
-    mac()
-    phones()
+    steps = {"hero": hero, "mac": mac, "phones": phones, "social": social}
+    for name in sys.argv[1:] or steps:
+        steps[name]()
