@@ -6,7 +6,13 @@
 
 **Live-Sport als Fernsehprogramm.**<br>Ein Blick zeigt, was gerade läuft und was als Nächstes kommt. Ein Klick startet das Bild: auf dem Fernseher, dem Handy und dem Mac.
 
-[**Download**](https://github.com/BuddyDaze/edels-gute-app/releases/latest) · [Funktionen](#funktionen) · [So funktioniert’s](#so-funktionierts) · [Selbst bauen](#selbst-bauen) · [Technik im Detail](docs/TECHNIK.md)
+<a href="https://github.com/BuddyDaze/edels-gute-app/releases/latest/download/Edels-Gute-App-TV-und-Handy.apk"><img src="docs/readme/dl-tv.svg" alt="Download für den Fernseher (APK)" height="64"></a>
+<a href="https://github.com/BuddyDaze/edels-gute-app/releases/latest/download/Edels-Gute-App-TV-und-Handy.apk"><img src="docs/readme/dl-phone.svg" alt="Download für Handy und Tablet (APK)" height="64"></a>
+<a href="https://github.com/BuddyDaze/edels-gute-app/releases/latest/download/Edels-Gute-App-Mac.dmg"><img src="docs/readme/dl-mac.svg" alt="Download für den Mac (DMG)" height="64"></a>
+
+<sub>Ein Klick lädt die neueste Version. Fernseher und Handy nutzen dieselbe APK. Die Installation steht in den <a href="https://github.com/BuddyDaze/edels-gute-app/releases/latest">Release-Notizen</a>.</sub>
+
+[Funktionen](#funktionen) · [So funktioniert’s](#so-funktionierts) · [Selbst bauen](#selbst-bauen) · [Technik im Detail](docs/TECHNIK.md)
 
 <br>
 
@@ -105,9 +111,9 @@ Die aktuellen Builds liegen im [**neuesten Release**](https://github.com/BuddyDa
 
 | Gerät | Datei | Voraussetzung |
 | --- | --- | --- |
-| Fernseher (Android TV, Google TV, Fire TV) | `…-Android-TV-und-Handy-….apk` | ab Android 9 |
+| Fernseher (Android TV, Google TV, Fire TV) | [Edels-Gute-App-TV-und-Handy.apk](https://github.com/BuddyDaze/edels-gute-app/releases/latest/download/Edels-Gute-App-TV-und-Handy.apk) | ab Android 9 |
 | Android-Handy und -Tablet | dieselbe APK, die App erkennt das Gerät | ab Android 9 |
-| Mac | `…-Mac-….dmg` | Apple Silicon, ab macOS 13 |
+| Mac | [Edels-Gute-App-Mac.dmg](https://github.com/BuddyDaze/edels-gute-app/releases/latest/download/Edels-Gute-App-Mac.dmg) | Apple Silicon, ab macOS 13 |
 
 Die Schritte zur Installation (ADB für den Fernseher, „Dennoch öffnen“ auf dem Mac) stehen in den Release-Notizen.
 

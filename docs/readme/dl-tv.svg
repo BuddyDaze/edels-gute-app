@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 272 72" width="272" height="72" role="img" aria-label="Download für den Fernseher">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1C1D21"/>
+      <stop offset="1" stop-color="#121315"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0B1426"/>
+      <stop offset="1" stop-color="#24477F"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="270.5" height="70.5" rx="16" fill="url(#face)" stroke="#34353A" stroke-width="1.5"/>
+  <rect x="12" y="12" width="48" height="48" rx="12" fill="url(#tile)"/>
+  <g fill="none" stroke="#8EB7FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="25" width="24" height="16" rx="3"/><path d="M31 46h10M36 41v5"/></g>
+  <g font-family="Arimo, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <text x="74" y="33" font-size="18" font-weight="700" fill="#F4F4F5">Fernseher</text>
+    <text x="74" y="53" font-size="13" fill="#A9A9AE">APK · ab Android 9</text>
+  </g>
+  <circle cx="238" cy="36" r="17" fill="#1F9DE4"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M238 27v14M232 35.5l6 6 6-6M231 45h14"/>
+  </g>
+</svg>
