@@ -1,6 +1,6 @@
 """Draws the Mac installer window (DMG) and the pictures of its first-launch steps.
 
-  python3 make_background.py OUT_DIR           background.png + background@2x.png (760 × 660) and settings-link.png
+  python3 make_background.py OUT_DIR           background.png + background@2x.png (760 × 660)
   python3 make_background.py --readme OUT_DIR  mac-install-light.png and mac-install-dark.png for the project page
 
 The two macOS screens of the first launch (the "nicht geöffnet" alert and the row in Datenschutz & Sicherheit)
@@ -232,10 +232,11 @@ def background():
 
     # Step 3: the "Sicherheit öffnen" link (an icon placed by make-dmg.sh), then "Dennoch öffnen".
     badge(draw, 414, 324, 3)
-    write(draw, 434, 316, [("Doppelklick auf ", "regular"), ("Sicherheit öffnen", "semibold"), (".", "regular")])
-    write(draw, 434, 334, [("Ganz unten ", "regular"), ("Dennoch öffnen", "semibold"), (" klicken.", "regular")])
-    write(draw, 528, 386, [("Öffnet die Einstellungen", "regular")], size=11.5, fill=MUTED)
-    write(draw, 528, 402, [("an der richtigen Stelle.", "regular")], size=11.5, fill=MUTED)
+    write(draw, 434, 316, [("Doppelklick auf ", "regular"), ("Sicherheit öffnen", "semibold"), (", dann", "regular")])
+    write(draw, 434, 334, [("ganz unten ", "regular"), ("Dennoch öffnen", "semibold"), (" klicken.", "regular")])
+    write(draw, 528, 372, [("Öffnet direkt:", "regular")], size=11.5, fill=MUTED)
+    write(draw, 528, 390, [("Systemeinstellungen ›", "semibold")], size=12)
+    write(draw, 528, 407, [("Datenschutz & Sicherheit", "semibold")], size=12)
     row, button = settings_row(LIGHT, 328, header=False)
     place(image, row, 394, 482, 40)
     draw = ImageDraw.Draw(image)
@@ -263,37 +264,6 @@ def readme_picture(t):
     return image
 
 
-def settings_link_icon():
-    """1024 px icon of the "Sicherheit öffnen" link: a white shield with a tick on the app's blue."""
-    n = 1024
-    image = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    shadow = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle((100, 116, 924, 940), radius=185, fill=(0, 0, 0, 80))
-    image.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(18)))
-    top, bottom = (72, 184, 246), (17, 104, 210)
-    gradient = Image.new("RGBA", (1, n))
-    for y in range(n):
-        f = y / (n - 1)
-        gradient.putpixel((0, y), tuple(round(a + (b - a) * f) for a, b in zip(top, bottom)) + (255,))
-    mask = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((100, 100, 924, 924), radius=185, fill=255)
-    image.paste(gradient.resize((n, n)), (0, 0), mask)
-
-    def quad(a, c, b, steps=24):
-        return [((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t ** 2 * b[0],
-                 (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t ** 2 * b[1]) for t in (i / steps for i in range(steps + 1))]
-
-    left = quad((512, 246), (430, 300), (318, 312)) + quad((318, 520), (326, 704), (512, 806))
-    shield = left + [(n - x, y) for x, y in reversed(left)]
-    draw = ImageDraw.Draw(image)
-    draw.polygon(shield, fill="white")
-    tick = [(418, 540), (488, 610), (618, 462)]
-    draw.line(tick, fill=(22, 116, 220), width=62, joint="curve")
-    for x, y in (tick[0], tick[-1]):
-        draw.ellipse((x - 31, y - 31, x + 31, y + 31), fill=(22, 116, 220))
-    return image
-
-
 if __name__ == "__main__":
     if sys.argv[1] == "--readme":
         out = Path(sys.argv[2])
@@ -307,5 +277,4 @@ if __name__ == "__main__":
         big = background()
         big.save(out / "background@2x.png")
         big.resize((W, H), Image.LANCZOS).save(out / "background.png")
-        settings_link_icon().save(out / "settings-link.png")
-        print(f"wrote {out}/background.png, background@2x.png and settings-link.png")
+        print(f"wrote {out}/background.png and background@2x.png")

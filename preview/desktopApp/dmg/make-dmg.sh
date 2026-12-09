@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the Mac installer DMG with a guided window: the app, a "Programme" link, a drag arrow and the two
 # first-launch steps for Gatekeeper (the app is not notarized), with a "Sicherheit öffnen" link that opens
-# System Settings at Datenschutz & Sicherheit › Sicherheit, where "Dennoch öffnen" is. The volume shows the
+# System Settings at Datenschutz & Sicherheit, where "Dennoch öffnen" is further down. The volume shows the
 # app's own icon.
 #
 # Usage: make-dmg.sh "path/to/Edels Gute App.app" path/to/Edels-Gute-App-Mac.dmg
@@ -33,17 +33,11 @@ tiffutil -cathidpicheck "$work/art/background.png" "$work/art/background@2x.png"
 
 ditto "$app" "$work/stage/$name.app"
 ln -s /Applications "$work/stage/Programme"
-link="Sicherheit öffnen.webloc"
-cat > "$work/stage/$link" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>URL</key>
-	<string>x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security</string>
-</dict>
-</plist>
-PLIST
+# The "Sicherheit öffnen" link is a Finder alias to the system's security pane: double-clicked, it opens System
+# Settings at Datenschutz & Sicherheit. Finder makes it on the mounted volume below. (A .webloc with an
+# x-apple.systempreferences URL does not open on macOS 26, a script would be blocked by Gatekeeper like the app,
+# and a symlink cannot carry the icon.)
+link="Sicherheit öffnen"
 
 # Finder tells disks apart by name only: a mounted older installer would receive the layout instead.
 if ls -d "/Volumes/$name"* >/dev/null 2>&1; then
@@ -62,6 +56,8 @@ on run argv
     set linkName to item 3 of argv
     tell application "Finder"
         set theDisk to (POSIX file volumePath as alias)
+        set pane to make new alias file at theDisk to (POSIX file "/System/Library/PreferencePanes/Security.prefPane" as alias)
+        set name of pane to linkName
         open theDisk
         delay 1
         set w to container window of theDisk
@@ -84,18 +80,18 @@ on run argv
 end run
 APPLESCRIPT
 
-# Icons and flags go in last: hdiutil create leaves .VolumeIcon.icns out, and Finder's layout pass drops the
-# custom-icon flag again. The link gets its own icon and hides its .webloc extension.
+# Icons go in last: hdiutil create leaves .VolumeIcon.icns out, and Finder's layout pass drops the custom-icon
+# flag again. The link gets the hand of Datenschutz & Sicherheit, drawn by security-icon.js.
 cp "$here/../icons/EdelsGuteApp.icns" "$mount/.VolumeIcon.icns"
 SetFile -a C "$mount"
-osascript -l JavaScript - "$work/art/settings-link.png" "$mount/$link" <<'JXA'
+osascript -l JavaScript "$here/security-icon.js" "$work/art/security.png"
+osascript -l JavaScript - "$work/art/security.png" "$mount/$link" <<'JXA'
 function run(argv) {
     ObjC.import("AppKit");
     const image = $.NSImage.alloc.initWithContentsOfFile(argv[0]);
     if (!$.NSWorkspace.sharedWorkspace.setIconForFileOptions(image, argv[1], 0)) throw new Error("could not set the link icon");
 }
 JXA
-SetFile -a E "$mount/$link"
 chmod -Rf go-w "$mount" 2>/dev/null || true
 sync
 hdiutil detach -quiet "$mount"
