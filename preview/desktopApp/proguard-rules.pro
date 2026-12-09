@@ -1,0 +1,11 @@
+-dontwarn **
+-ignorewarnings
+-keep class app.edelssport.** { *; }
+-keep class org.json.** { *; }
+-keep class org.jsoup.** { *; }
+-keep class kotlinx.coroutines.** { *; }
+-keep class kotlin.** { *; }
+-keepclassmembers class * { @org.jetbrains.compose.resources.* *; }
+-keep class org.jetbrains.compose.resources.** { *; }
+-keep class org.jetbrains.skiko.** { *; }
+-keep class org.jetbrains.skia.** { *; }

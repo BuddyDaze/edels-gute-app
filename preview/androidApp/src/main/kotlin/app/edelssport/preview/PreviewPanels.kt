@@ -14,11 +14,18 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import app.edelssport.shared.ui.DesignTokens
+import app.edelssport.shared.ui.TvPanel
 import app.edelssport.SiteFilters
 import app.edelssport.configureBlockedWebContent
 import app.edelssport.shared.data.ProgrammeState
@@ -64,45 +71,44 @@ internal fun Context.schedulePanel(
         }
     }
 
+/**
+ * The Sportchat page. Full screen it brings its own title and back button; [embedded] in the Wiedergabe page's
+ * sidebar it is only the page, as FigCraft "Eingebettete Seite".
+ */
 @SuppressLint("ViewConstructor")
-internal class PreviewChat(context: Context, private val filters: SiteFilters, close: () -> Unit) : FrameLayout(context) {
+internal class PreviewChat(
+    context: Context, private val filters: SiteFilters, close: () -> Unit, embedded: Boolean = false,
+) : FrameLayout(context) {
     private val status = TextView(context).apply {
         text = "Sportchat wird geladen …"
         textSize = 17f
-        setTextColor(Color.WHITE)
+        setTextColor(0xFFC9C9CB.toInt())
         gravity = Gravity.CENTER
     }
+    private val content = FrameLayout(context)
     private var web: WebView? = null
     private var failed = false
 
     init {
-        val density = resources.displayMetrics.density
-        val back = Button(context).apply {
-            text = "Zurück"
-            textSize = 13f
-            minHeight = 0
-            minimumHeight = 0
-            setPadding((14 * density).toInt(), (4 * density).toInt(), (14 * density).toInt(), (4 * density).toInt())
-            setOnClickListener { close() }
+        if (embedded) {
+            addView(content, LayoutParams(-1, -1))
+        } else {
+            // Full screen on the TV: the start page's frame and header, the page in its "Eingebettete Seite" surface.
+            addView(ComposeView(context).apply {
+                setContent {
+                    TvPanel("Sportchat", null, close) {
+                        AndroidView(
+                            { content },
+                            Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)
+                                .clip(RoundedCornerShape(DesignTokens.Shape.TileRadius)),
+                        )
+                    }
+                }
+            }, LayoutParams(-1, -1))
         }
-        val header = LinearLayout(context).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            val title = TextView(context).apply { text = "Sportchat"; textSize = 16f; setTextColor(Color.WHITE) }
-            addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(back)
-        }
-        val content = FrameLayout(context)
-        val column = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            val padding = (8 * resources.displayMetrics.density).toInt()
-            setPadding(padding, padding, padding, padding)
-            addView(header, LinearLayout.LayoutParams(-1, -2))
-            addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        }
-        addView(column, LayoutParams(-1, -1))
         val view = WebView(context).also { web = it }
         view.configureBlockedWebContent()
-        view.setBackgroundColor(PREVIEW_BACKGROUND)
+        view.setBackgroundColor(EMBEDDED_PAGE)
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) =
                 if (request.isForMainFrame) !chatPage(request.url) else !chatHost(request.url)
@@ -150,7 +156,6 @@ internal class PreviewChat(context: Context, private val filters: SiteFilters, c
         content.addView(view, LayoutParams(-1, -1))
         content.addView(status, LayoutParams(-1, -1))
         view.loadUrl(CHAT_URL)
-        post { back.requestFocus() }
     }
 
     private fun error() {
@@ -171,6 +176,8 @@ internal class PreviewChat(context: Context, private val filters: SiteFilters, c
     }
 
     private companion object {
+        /** FigCraft "Eingebettete Seite" (#181819). */
+        const val EMBEDDED_PAGE = 0xFF181819.toInt()
         const val CHAT_URL = "https://stube-sport.chatango.com/"
         const val CHAT_SCALE = .62f
 

@@ -8,10 +8,15 @@ import androidx.compose.ui.use
 import app.edelssport.shared.Programme
 import app.edelssport.shared.data.ProgrammeState
 import app.edelssport.shared.ui.AppSection
+import app.edelssport.shared.ui.ChatPageFrame
+import app.edelssport.shared.ui.PlaybackPlaceholder
 import app.edelssport.shared.ui.PlatformFamily
 import app.edelssport.shared.ui.PlatformHomeScreen
+import app.edelssport.shared.ui.PlatformPlaybackPage
 import app.edelssport.shared.ui.PlatformScaffold
 import app.edelssport.shared.ui.PlatformScheduleScreen
+import app.edelssport.shared.ui.SidePanel
+import app.edelssport.shared.ui.playbackView
 import app.edelssport.shared.ui.scheduleBoard
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -37,8 +42,41 @@ internal fun renderPlatforms(out: File) {
         Frame("android-home", PlatformFamily.ANDROID, AppSection.PROGRAMME, 412, 915),
         Frame("android-schedule", PlatformFamily.ANDROID, AppSection.SCHEDULE, 412, 915),
         Frame("android-tablet-schedule", PlatformFamily.ANDROID, AppSection.SCHEDULE, 1280, 800),
+        // A phone or handheld on its side, below its status bar.
+        Frame("android-sideways-home", PlatformFamily.ANDROID, AppSection.PROGRAMME, 780, 330),
+        Frame("android-sideways-schedule", PlatformFamily.ANDROID, AppSection.SCHEDULE, 780, 330),
     )
     val plan = samplePlan.scheduleBoard(sampleNow)
+    // FigCraft "Plattformen · Wiedergabe": Hannover 96 – Hertha BSC on Fetz 1, the web desktop with "Läuft gerade".
+    val playing = checkNotNull(samplePlan.programme).events.first { it.title.startsWith("Hannover") }.id
+    val playback = checkNotNull(samplePlan.playbackView(playing, sampleNow))
+    listOf(
+        Frame("mac-playback", PlatformFamily.MAC, AppSection.PROGRAMME, 1280, 720),
+        Frame("web-playback", PlatformFamily.WEB, AppSection.PROGRAMME, 1440, 802),
+        Frame("ipad-playback", PlatformFamily.IOS, AppSection.PROGRAMME, 1180, 820),
+        Frame("android-tablet-playback", PlatformFamily.ANDROID, AppSection.PROGRAMME, 1280, 800),
+        Frame("iphone-playback", PlatformFamily.IOS, AppSection.PROGRAMME, 393, 852),
+        Frame("android-playback", PlatformFamily.ANDROID, AppSection.PROGRAMME, 412, 915),
+        Frame("web-phone-playback", PlatformFamily.WEB, AppSection.PROGRAMME, 390, 901),
+        Frame("android-sideways-playback", PlatformFamily.ANDROID, AppSection.PROGRAMME, 780, 330),
+    ).forEach { frame ->
+        render(File(out, "platform-${frame.name}.png"), frame.width, frame.height) {
+            PlatformPlaybackPage(
+                frame.family, playback, "Aktualisiert vor 4 min",
+                panel = if (frame.name == "web-playback") SidePanel.LIVE else SidePanel.CHAT,
+                onPanel = {}, onBack = {}, onSection = {}, onSelect = {},
+                titleBarInset = if (frame.family == PlatformFamily.MAC) 76.dp else 0.dp,
+            )
+        }
+    }
+    // The Chat tab of Android phones, upright and on the side, with the empty embedded page.
+    listOf(Frame("android-chat", PlatformFamily.ANDROID, AppSection.PROGRAMME, 412, 915), Frame("android-sideways-chat", PlatformFamily.ANDROID, AppSection.PROGRAMME, 780, 330)).forEach { frame ->
+        render(File(out, "platform-${frame.name}.png"), frame.width, frame.height) {
+            PlatformScaffold(frame.family, frame.section, "Aktualisiert vor 4 min", onSection = {}, onChat = {}, chatActive = true) { metrics ->
+                ChatPageFrame(metrics) { PlaybackPlaceholder(null, it) }
+            }
+        }
+    }
     frames.forEach { frame ->
         render(File(out, "platform-${frame.name}.png"), frame.width, frame.height) {
             PlatformScaffold(

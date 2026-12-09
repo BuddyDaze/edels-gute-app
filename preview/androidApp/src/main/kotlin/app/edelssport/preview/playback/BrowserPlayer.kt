@@ -42,6 +42,12 @@ internal class BrowserPlayer(
     page: Page,
     filters: SiteFilters,
     private val browserAssets: WebViewAssetLoader? = null,
+    /**
+     * Where the page's fullscreen video goes on phones and tablets, where this player is only the picture area of the
+     * Wiedergabe page: the host shows the view over the whole screen, and takes it down again on null. Without it (TV,
+     * where the player already fills the screen) the view covers this player.
+     */
+    private val onFullscreen: ((View?) -> Unit)? = null,
     private val onState: (PlaybackState) -> Unit,
 ) : FrameLayout(context) {
     sealed interface Page {
@@ -151,7 +157,8 @@ internal class BrowserPlayer(
                 fullscreenCallback = callback
                 view.defaultFocusHighlightEnabled = false
                 web?.visibility = INVISIBLE
-                addView(view, LayoutParams(-1, -1))
+                val host = onFullscreen
+                if (host != null) host(view) else addView(view, LayoutParams(-1, -1))
                 view.requestFocus()
             }
 
@@ -225,7 +232,8 @@ internal class BrowserPlayer(
         val callback = fullscreenCallback
         fullscreen = null
         fullscreenCallback = null
-        removeView(content)
+        val host = onFullscreen
+        if (host != null) host(null) else removeView(content)
         web?.visibility = VISIBLE
         web?.requestFocus()
         if (notify) callback?.onCustomViewHidden()

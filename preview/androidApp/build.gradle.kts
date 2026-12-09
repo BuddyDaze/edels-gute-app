@@ -26,14 +26,14 @@ android {
         applicationId = "app.edelssport.preview"
         minSdk = 28
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.2.8-preview"
+        versionCode = 13
+        versionName = "0.2.11-preview"
     }
 
     buildTypes.named("release") {
         isMinifyEnabled = true
         signingConfig = signingConfigs.getByName("debug")
-        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
     compileOptions {
@@ -61,6 +61,10 @@ dependencies {
     implementation("androidx.webkit:webkit:1.15.0")
     implementation("androidx.media3:media3-exoplayer-hls:1.8.0")
     implementation("androidx.media3:media3-ui:1.8.0")
+    // Google Cast to Chromecast and Google TV (Default Media Receiver); the device dialogs need MediaRouter and AppCompat.
+    implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
+    implementation("androidx.mediarouter:mediarouter:1.8.1")
+    implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("org.jsoup:jsoup:1.21.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250107")

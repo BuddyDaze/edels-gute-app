@@ -1,6 +1,7 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-src https://ep10.top https://movie-paradise.tv https://new.finalspot.top https://popler.tv https://www.popler.tv https://ssh101.com https://stube-sport.chatango.com;
 /schedule.json
   Cache-Control: no-store
 /sw.js

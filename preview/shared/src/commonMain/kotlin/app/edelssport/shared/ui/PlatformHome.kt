@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -148,7 +149,8 @@ private fun RowContent(
             Grid(row.cards, columns, width, cardWidth * (9f / 16f), side, false, onCardSelected, artwork)
         }
         row.id == "airing" -> {
-            val cardWidth = minOf(PhoneLiveCard, width - 20.dp)
+            // Sideways the live lane keeps the TV card, so a second and third broadcast show beside the first.
+            val cardWidth = if (metrics.compactHeight) CardWidth else minOf(PhoneLiveCard, width - 20.dp)
             Lane(row.cards, cardWidth, cardWidth * (9f / 16f), side, metrics.pointer, false, onCardSelected, artwork)
         }
         else -> Lane(row.cards, CardWidth, CardHeight, side, metrics.pointer, false, onCardSelected, artwork)
@@ -185,6 +187,14 @@ private fun Lane(
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val scope = rememberCoroutineScope()
+    // As on the TV: a new first card (the first plan sorts the stations by use) keeps a lane that was at its start there,
+    // instead of the LazyRow following its old first card to the right.
+    val laneStart = remember { LaneStart() }
+    val firstCardId = cards.firstOrNull()?.id
+    SideEffect {
+        val atStart = list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0
+        if (laneStart.keepAtStart(firstCardId, atStart)) list.requestScrollToItem(0)
+    }
     Box(Modifier.fillMaxWidth().hoverable(interaction)) {
         LazyRow(
             state = list,

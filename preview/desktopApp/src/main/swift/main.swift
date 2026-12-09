@@ -13,6 +13,10 @@ private struct Request: Decodable {
     let autoplay: String?
     let frame: [Double]?
     let parent: Int32?
+    /// Corner radius of the embedded area in points (FigCraft: 6 for the picture, 8 for the chat page).
+    let radius: Double?
+    /// Screen rectangle of the page's send button (like `frame`), where a native player shows the AirPlay button.
+    let picker: [Double]?
 }
 
 /// Esc leaves fullscreen first and only then closes the player window.
@@ -36,9 +40,14 @@ private final class Host: NSObject, NSWindowDelegate {
     private var tracker: Timer?
     private var delta: [CGFloat]?
     private var tapTask: Task<Void, Never>?
+    /// The system AirPlay button over the page's send button: a child window, so it moves with the picture's window.
+    private var picker: NSWindow?
+    private var routePicker: AVRoutePickerView?
+    private var pickerFrame: [Double]?
 
     init(request: Request) {
         self.request = request
+        pickerFrame = request.picker
         let candidate = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("content-rules.json")
         rules = candidate.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
         let embedded = request.frame?.count == 4
@@ -54,6 +63,11 @@ private final class Host: NSObject, NSWindowDelegate {
         window.title = request.title ?? request.sender ?? "Edels Gute App"
         if embedded, let frame = request.frame {
             // Cover the app's content area so the player looks embedded in it.
+            if (request.radius ?? 0) > 0 {
+                window.isOpaque = false
+                window.backgroundColor = .clear
+            }
+            window.hasShadow = false
             place(frame)
         } else {
             window.minSize = NSSize(width: 640, height: 360)
@@ -62,6 +76,11 @@ private final class Host: NSObject, NSWindowDelegate {
             if !window.setFrameUsingName("EdelsPlayerWindow") { window.center() }
         }
         window.onEscape = { [weak self] in self?.escape() }
+        // The web and video views take Esc themselves; the monitor makes sure it always ends the player.
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.keyCode == 53, event.window === self?.window { self?.escape(); return nil }
+            return event
+        }
         window.contentView = content
         installMenu()
     }
@@ -69,7 +88,8 @@ private final class Host: NSObject, NSWindowDelegate {
     /// `frame` is x, y, width, height in screen points with the origin at the top left.
     func place(_ frame: [Double]) {
         guard frame.count == 4, let screen = NSScreen.screens.first else { return }
-        if delta == nil, let parent = parentWindow() {
+        // The area keeps its offset to the app window while that moves; a new frame (the layout changed) resets it.
+        if let parent = parentWindow() {
             delta = [CGFloat(frame[0]) - parent.rect.minX, CGFloat(frame[1]) - parent.rect.minY,
                      CGFloat(frame[2]) - parent.rect.width, CGFloat(frame[3]) - parent.rect.height]
         }
@@ -77,6 +97,45 @@ private final class Host: NSObject, NSWindowDelegate {
             NSRect(x: frame[0], y: screen.frame.height - frame[1] - frame[3], width: frame[2], height: frame[3]),
             display: true
         )
+    }
+
+    /// Puts the system AirPlay button over the page's send button, which the app draws as an empty plate; an empty
+    /// `frame` takes it away. Only a native stream gets one: AirPlay sends the player's HLS address, and only the
+    /// player's own process can route it. The stations' web players publish no stream address.
+    func placePicker(_ frame: [Double]) {
+        pickerFrame = frame
+        guard request.mode == "native", frame.count == 4, let screen = NSScreen.screens.first else {
+            if let picker {
+                window.removeChildWindow(picker)
+                picker.orderOut(nil)
+            }
+            return
+        }
+        let panel = picker ?? makePicker()
+        panel.setFrame(
+            NSRect(x: frame[0], y: screen.frame.height - frame[1] - frame[3], width: frame[2], height: frame[3]),
+            display: true
+        )
+        if panel.parent == nil { window.addChildWindow(panel, ordered: .above) }
+    }
+
+    private func makePicker() -> NSWindow {
+        let panel = NSWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.isReleasedWhenClosed = false
+        let button = AVRoutePickerView()
+        button.player = player
+        // The app's plate is the button's frame; the symbol is light, blue while the picture plays on an Apple TV.
+        button.isRoutePickerButtonBordered = false
+        button.setRoutePickerButtonColor(NSColor(srgbRed: 0xE4 / 255, green: 0xE4 / 255, blue: 0xE8 / 255, alpha: 1), for: .normal)
+        button.setRoutePickerButtonColor(NSColor(srgbRed: 0x1F / 255, green: 0x9D / 255, blue: 0xE4 / 255, alpha: 1), for: .active)
+        button.setAccessibilityLabel("Per AirPlay an ein Apple TV senden")
+        panel.contentView = button
+        picker = panel
+        routePicker = button
+        return panel
     }
 
     /// The app's own main window, from the window server (front to back order is kept in `order`).
@@ -124,6 +183,11 @@ private final class Host: NSObject, NSWindowDelegate {
         teardown()
         content = NSView()
         content.wantsLayer = true
+        if let radius = request.radius, radius > 0, request.frame != nil {
+            content.layer?.cornerRadius = radius
+            content.layer?.masksToBounds = true
+            content.layer?.backgroundColor = NSColor.black.cgColor
+        }
         window.contentView = content
         showStatus("\(window.title) wird geöffnet …", retry: false)
         switch request.mode {
@@ -136,15 +200,24 @@ private final class Host: NSObject, NSWindowDelegate {
         default:
             show(.chat)
         }
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        if request.frame?.count == 4 {
+            // Embedded in the app window: the app keeps the focus, so its back button and Esc work at once.
+            window.orderFront(nil)
+        } else {
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        if let pickerFrame { placePicker(pickerFrame) }
     }
 
     private func play(_ url: URL) {
         let item = AVPlayerItem(url: url)
         item.automaticallyPreservesTimeOffsetFromLive = true
         let player = AVPlayer(playerItem: item)
+        // AirPlay hands the HLS address to the Apple TV, which loads the stream itself.
+        player.allowsExternalPlayback = true
         self.player = player
+        routePicker?.player = player
         let surface = AVPlayerView()
         surface.player = player
         surface.controlsStyle = .floating
@@ -311,6 +384,7 @@ private final class Host: NSObject, NSWindowDelegate {
         player?.pause()
         player?.replaceCurrentItem(with: nil)
         player = nil
+        routePicker?.player = nil
         browser?.stop()
         browser = nil
         overlay = nil
@@ -336,9 +410,13 @@ struct MacEntry {
         // Later lines move the window; the app closing its pipe ends the player.
         Thread.detachNewThread {
             while let line = readLine() {
+                // {"frame": [x, y, w, h], "picker": [x, y, w, h]}; an empty picker takes the AirPlay button away.
                 if let data = line.data(using: .utf8),
-                   let update = try? JSONDecoder().decode([String: [Double]].self, from: data), let frame = update["frame"] {
-                    DispatchQueue.main.async { host.place(frame) }
+                   let update = try? JSONDecoder().decode([String: [Double]].self, from: data) {
+                    DispatchQueue.main.async {
+                        if let frame = update["frame"] { host.place(frame) }
+                        if let picker = update["picker"] { host.placePicker(picker) }
+                    }
                 }
             }
             DispatchQueue.main.async { NSApp.terminate(nil) }

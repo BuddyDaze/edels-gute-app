@@ -3,6 +3,7 @@ package app.edelssport.preview
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.app.UiModeManager
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Network
@@ -20,23 +21,31 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import app.edelssport.SiteFilters
 import app.edelssport.preview.data.OpenLigaDb
 import app.edelssport.preview.data.ScheduleProvider
 import app.edelssport.preview.data.ScheduleStore
 import app.edelssport.preview.playback.BrowserPlayer
 import app.edelssport.preview.playback.PlaybackController
+import app.edelssport.preview.cast.CastSender
 import app.edelssport.shared.data.PlanAttemptDeadline
 import app.edelssport.shared.data.PlanRefreshInterval
 import app.edelssport.shared.data.ProgrammeState
@@ -49,12 +58,21 @@ import app.edelssport.shared.playback.PlaybackState
 import app.edelssport.shared.playback.selection
 import app.edelssport.shared.ui.BundledImage
 import app.edelssport.shared.ui.CHAT_FOCUS_ID
+import app.edelssport.shared.ui.ChatPageFrame
 import app.edelssport.shared.ui.SCHEDULE_FOCUS_ID
 import app.edelssport.shared.ui.AppSection
 import app.edelssport.shared.ui.PlatformFamily
 import app.edelssport.shared.ui.PlatformHomeScreen
+import app.edelssport.shared.ui.PlatformPlaybackPage
 import app.edelssport.shared.ui.PlatformScaffold
+import app.edelssport.shared.ui.PlaybackPlaceholder
+import app.edelssport.shared.ui.PlaybackView
+import app.edelssport.shared.ui.SendButton
+import app.edelssport.shared.ui.SendTarget
+import app.edelssport.shared.ui.SidePanel
+import app.edelssport.shared.ui.playbackView
 import app.edelssport.shared.ui.TvHomeScreen
+import app.edelssport.shared.ui.TvPanel
 import app.edelssport.shared.ui.tvHome
 import java.util.concurrent.Executors
 import kotlin.time.Clock
@@ -82,9 +100,20 @@ class PreviewActivity : ComponentActivity() {
     }
     private var playback: PlaybackController? = null
     private var browser: BrowserPlayer? = null
+    /** Google Cast on phones and tablets; null on TVs, which are the screen themselves. */
+    private var cast: CastSender? = null
+    /** The receiver the open broadcast plays on instead of the phone, and why it may have refused. */
+    private var castingTo by mutableStateOf<String?>(null)
+    private var castProblem by mutableStateOf<String?>(null)
     private var playbackPanel: FrameLayout? = null
     /** The schedule entry the open player was started from; Back returns there. */
     private var scheduleEntry: String? = null
+    // Touch Wiedergabe page (FigCraft "Android · Wiedergabe"): what plays, its player view and the embedded chat.
+    private var playing by mutableStateOf<String?>(null)
+    private var videoSurface by mutableStateOf<View?>(null)
+    private var embeddedChat by mutableStateOf<PreviewChat?>(null)
+    private var chatProblem by mutableStateOf<String?>(null)
+    private var sidePanel by mutableStateOf<SidePanel?>(SidePanel.CHAT)
     private var schedule: ScheduleProvider? = null
     private var data by mutableStateOf(ProgrammeState())
     private var now by mutableStateOf(Clock.System.now())
@@ -116,6 +145,10 @@ class PreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         isTv = getSystemService(UiModeManager::class.java).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+        if (!isTv) cast = CastSender(this).also { it.onSession = ::castSessionChanged }
+        // Phones and tablets draw under transparent system bars, so the navigation bar's fill runs on under the
+        // gesture bar as in FigCraft; the bars keep light symbols on the dark page.
+        if (!isTv) enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         // Building the ad/tracker rules takes seconds on a Fire TV stick; do it before a player needs them.
         worker.execute { runCatching { filters } }
         store = ScheduleStore(this)
@@ -178,15 +211,17 @@ class PreviewActivity : ComponentActivity() {
         if (!isTv) {
             ViewCompat.setOnApplyWindowInsetsListener(screen) { view, insets ->
                 val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-                view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
-                WindowInsetsCompat.CONSUMED
+                // The bottom edge stays with the screens: the Compose pages keep clear of the gesture bar themselves
+                // (their insets pass on to them).
+                view.setPadding(safe.left, safe.top, safe.right, 0)
+                insets
             }
         }
         setContentView(screen)
         if (isTv) enterImmersiveMode()
         onBackPressedDispatcher.addCallback(this) {
             if (overlay == Overlay.PLAYBACK) {
-                if (browser?.handleBack() != true) closePlayback()
+                if (!leaveFullscreen()) closePlayback()
                 return@addCallback
             }
             if (overlay != Overlay.NONE) closePanel() else finish()
@@ -370,17 +405,177 @@ class PreviewActivity : ComponentActivity() {
     private fun openCard(id: String) {
         val selection = data.selection(id) ?: return
         focus = id
-        openPlayback(selection)
+        openPlayback(id, selection)
     }
 
-    private fun openPlayback(selection: PlaybackSelection) {
-        val route = selection.route
+    /**
+     * TV: the player fills the screen. Phones and tablets: the FigCraft Wiedergabe page with the player in its picture
+     * area and the chat (or the other live broadcasts) beside or under it.
+     */
+    private fun openPlayback(id: String, selection: PlaybackSelection) {
         showPanel(Overlay.PLAYBACK)
+        if (isTv) {
+            panel.addView(playbackSurface(selection), FrameLayout.LayoutParams(-1, -1))
+            return
+        }
+        playing = id
+        // With a receiver already connected the broadcast goes straight there.
+        videoSurface = if (castTo(selection)) null else playbackSurface(selection)
+        cast?.discover(true)
+        sidePanel = SidePanel.CHAT
+        panel.addView(playbackPage(), FrameLayout.LayoutParams(-1, -1))
+        loadEmbeddedChat()
+    }
+
+    /** A card in "Läuft gerade" replaces only the player; the page and the chat stay. */
+    private fun switchPlayback(id: String) {
+        val selection = data.selection(id) ?: return
+        // Leave the tap that asked for it before the old player's view is taken down.
+        handler.post {
+            if (overlay != Overlay.PLAYBACK || isDestroyed || isTv) return@post
+            releasePlayback()
+            focus = id
+            playing = id
+            videoSurface = if (castTo(selection)) null else playbackSurface(selection)
+        }
+    }
+
+    /**
+     * Plays [selection] on the connected receiver. False when none is connected, or when the broadcast can't be sent:
+     * only direct HLS streams can (the stations' web players publish no stream address), so that ends the session.
+     */
+    private fun castTo(selection: PlaybackSelection): Boolean {
+        val sender = cast ?: return false
+        val device = sender.device ?: return false
+        val route = selection.route as? PlaybackRoute.NativeHls
+        castProblem = null
+        if (route == null) {
+            castingTo = null
+            sender.end()
+            return false
+        }
+        castingTo = device
+        sender.play(route.url, selection.title) { castProblem = "$device konnte den Sender nicht starten." }
+        return true
+    }
+
+    /** Whether a receiver can play entry [id]: only a direct HLS stream can. */
+    private fun sendable(id: String) = data.selection(id)?.route is PlaybackRoute.NativeHls
+
+    /** A receiver connected (the broadcast moves there, the phone's player stops) or went away (it plays here again). */
+    private fun castSessionChanged(device: String?) {
+        if (overlay != Overlay.PLAYBACK || isTv) return
+        val selection = playing?.let(data::selection) ?: return
+        if (device != null) {
+            if (castingTo != null) castingTo = device
+            else if (castTo(selection)) {
+                releasePlayback()
+                videoSurface = null
+            }
+        } else if (castingTo != null) {
+            castingTo = null
+            castProblem = null
+            // Sending outlived the screen lock; the page closes now like any other that was left.
+            if (!started) closePlayback() else videoSurface = playbackSurface(selection)
+        }
+    }
+
+    private fun playbackPage(): ComposeView = ComposeView(this).apply {
+        setContent {
+            val id = playing ?: return@setContent
+            var shown by remember { mutableStateOf<PlaybackView?>(null) }
+            // Keep the last page if a plan refresh drops the entry while it plays.
+            val view = remember(data, now, id) { data.playbackView(id, now) }?.also { shown = it } ?: shown ?: return@setContent
+            val status = remember(data, now) { data.tvHome(now, "all").let { it.message ?: it.updatedLabel } }
+            PlatformPlaybackPage(
+                PlatformFamily.ANDROID, view, status, sidePanel, onPanel = { sidePanel = it },
+                onBack = ::closePlayback,
+                onSection = { if (it == AppSection.SCHEDULE) scheduleFromPlayback() },
+                onSelect = ::switchPlayback,
+                video = { modifier ->
+                    val device = castingTo
+                    if (device != null) {
+                        val problem = castProblem
+                        PlaybackPlaceholder(
+                            view.current, modifier, problem ?: "Läuft auf $device",
+                            action = if (problem != null) "Hier abspielen" else null, onAction = { cast?.end() },
+                        )
+                    } else if (!videoFullscreen) videoSurface?.let { surface -> key(surface) { AndroidView({ surface.detached() }, modifier) } }
+                },
+                chat = { modifier ->
+                    val chat = embeddedChat
+                    if (chat != null) AndroidView({ chat.detached() }, modifier)
+                    else PlaybackPlaceholder(null, modifier, chatProblem ?: "Sportchat wird geladen …")
+                },
+                // Google Cast only for direct streams, and only while a receiver is in reach or connected.
+                send = cast?.takeIf { (it.available || it.device != null) && sendable(id) }?.let { sender ->
+                    { modifier -> SendButton(SendTarget.CAST, sender.device != null, sender::choose, modifier) }
+                },
+                onFullscreen = if (castingTo == null && videoSurface != null) ::enterVideoFullscreen else null,
+            )
+        }
+    }
+
+    /** The Chat tab: header, the chat page and the navigation bar; Programm and Sendeplan leave it. */
+    private fun chatPage(): ComposeView = ComposeView(this).apply {
+        setContent {
+            val status = remember(data, now) { data.tvHome(now, "all").let { it.message ?: it.updatedLabel } }
+            PlatformScaffold(
+                PlatformFamily.ANDROID, AppSection.PROGRAMME, status,
+                onSection = { section ->
+                    // Leave the tap that asked for it before the chat's view is taken down.
+                    this@PreviewActivity.handler.post {
+                        if (this@PreviewActivity.overlay != Overlay.CHAT || isDestroyed) return@post
+                        if (section == AppSection.SCHEDULE) {
+                            releasePanel()
+                            openSchedule()
+                        } else closePanel()
+                    }
+                },
+                onChat = {},
+                chatActive = true,
+            ) { metrics ->
+                ChatPageFrame(metrics) { modifier ->
+                    val chat = embeddedChat
+                    if (chat != null) AndroidView({ chat.detached() }, modifier)
+                    else PlaybackPlaceholder(null, modifier, chatProblem ?: "Sportchat wird geladen …")
+                }
+            }
+        }
+    }
+
+    private fun loadEmbeddedChat() {
+        if (embeddedChat != null) return
+        chatProblem = null
+        worker.execute {
+            val protection = runCatching { filters }.getOrNull()
+            runOnUiThread {
+                if ((overlay != Overlay.PLAYBACK && overlay != Overlay.CHAT) || isDestroyed || embeddedChat != null) return@runOnUiThread
+                val view = protection?.let { runCatching { PreviewChat(this, it, {}, embedded = true) }.getOrNull() }
+                if (view == null) chatProblem = "Sportchat derzeit nicht verfügbar" else {
+                    embeddedChat = view
+                    if (!started) view.pause()
+                }
+            }
+        }
+    }
+
+    /** The tablet rail's Sendeplan leaves the player for the plan. */
+    private fun scheduleFromPlayback() {
+        handler.post {
+            if (overlay != Overlay.PLAYBACK || isDestroyed) return@post
+            releasePanel()
+            openSchedule()
+        }
+    }
+
+    /** The player area: the platform player, and over it the loading, buffering and error states. */
+    private fun playbackSurface(selection: PlaybackSelection): FrameLayout {
+        val route = selection.route
         val surface = FrameLayout(this).also { playbackPanel = it }
-        panel.addView(surface, FrameLayout.LayoutParams(-1, -1))
         val spinner = ProgressBar(this).apply { isIndeterminate = true }
         val status = TextView(this).apply {
-            textSize = 19f
+            textSize = if (isTv) 19f else 15f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             setPadding(px(24), px(14), px(24), px(14))
@@ -389,6 +584,8 @@ class PreviewActivity : ComponentActivity() {
         val back = Button(this).apply {
             text = "Zurück"
             setOnClickListener { closePlayback() }
+            // On phones and tablets the page's own back button is always in reach.
+            visibility = if (isTv) View.VISIBLE else View.GONE
         }
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -407,13 +604,6 @@ class PreviewActivity : ComponentActivity() {
         val playerContainer = FrameLayout(this)
         surface.addView(playerContainer, FrameLayout.LayoutParams(-1, -1))
         surface.addView(message, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        if (!isTv) {
-            val close = Button(this).apply {
-                text = "Zurück"
-                setOnClickListener { closePlayback() }
-            }
-            surface.addView(close, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
-        }
         var requestedAt = SystemClock.elapsedRealtime()
         fun updatePlayer(state: PlaybackState) {
             Log.i(TAG, "Player: ${state.javaClass.simpleName}")
@@ -430,7 +620,9 @@ class PreviewActivity : ComponentActivity() {
             playerContainer.visibility = if (failed) View.INVISIBLE else View.VISIBLE
             spinner.visibility = if (failed) View.GONE else View.VISIBLE
             status.text = text
-            actions.visibility = if (failed && (isTv || route !is PlaybackRoute.Unavailable)) View.VISIBLE else View.GONE
+            // Phones and tablets have the page's back button, so the row only appears when there is a retry.
+            val retryable = failed && (state as PlaybackState.Failed).error != PlaybackError.Unavailable
+            actions.visibility = if (failed && (isTv || retryable)) View.VISIBLE else View.GONE
             retry.visibility = if (failed && (state as PlaybackState.Failed).error != PlaybackError.Unavailable) View.VISIBLE else View.GONE
             if (isTv && failed) (if (retry.visibility == View.VISIBLE) retry else back).requestFocus()
         }
@@ -450,7 +642,7 @@ class PreviewActivity : ComponentActivity() {
                         browser?.release()
                         playerContainer.removeAllViews()
                         val view = protection?.let {
-                            runCatching { BrowserPlayer(this, page, it, onState = ::updatePlayer) }.getOrNull()
+                            runCatching { BrowserPlayer(this, page, it, onFullscreen = if (isTv) null else ::showFullscreen, onState = ::updatePlayer) }.getOrNull()
                         }
                         if (view == null) {
                             updatePlayer(PlaybackState.Failed(PlaybackError.Browser))
@@ -473,6 +665,7 @@ class PreviewActivity : ComponentActivity() {
             open()
         }
         open()
+        return surface
     }
 
     /** Back from a player: to the schedule entry it was started from, else home. */
@@ -512,7 +705,7 @@ class PreviewActivity : ComponentActivity() {
             if (overlay != Overlay.SCHEDULE || isDestroyed) return@post
             panel.removeAllViews()
             scheduleEntry = id
-            openPlayback(selection)
+            openPlayback(id, selection)
         }
     }
 
@@ -521,19 +714,22 @@ class PreviewActivity : ComponentActivity() {
     private fun openChat() {
         focus = CHAT_FOCUS_ID
         showPanel(Overlay.CHAT)
-        val loading = Button(this).apply {
-            text = "Sportchat wird geladen … · Zurück"
-            setOnClickListener { closePanel() }
+        if (!isTv) {
+            // Phones and tablets: the chat is the third tab, with the same header and navigation as the other two.
+            panel.addView(chatPage(), FrameLayout.LayoutParams(-1, -1))
+            loadEmbeddedChat()
+            return
         }
-        panel.addView(loading, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        loading.requestFocus()
+        val message = mutableStateOf("Sportchat wird geladen …")
+        val loading = ComposeView(this).apply { setContent { TvPanel("Sportchat", message.value, ::closePanel) } }
+        panel.addView(loading, FrameLayout.LayoutParams(-1, -1))
         worker.execute {
             val protection = runCatching { filters }.getOrNull()
             runOnUiThread {
                 if (overlay != Overlay.CHAT || loading.parent !== panel || isDestroyed) return@runOnUiThread
                 val view = protection?.let { runCatching { PreviewChat(this, it, ::closePanel) }.getOrNull() }
                 if (view == null) {
-                    loading.text = "Sportchat derzeit nicht verfügbar · Zurück"
+                    message.value = "Sportchat derzeit nicht verfügbar"
                 } else {
                     chat = view
                     panel.removeView(loading)
@@ -558,12 +754,24 @@ class PreviewActivity : ComponentActivity() {
 
     private fun releasePanel() {
         releasePlayback()
+        // Leaving the Wiedergabe page ends sending too, as it ends the player on every other platform.
+        cast?.discover(false)
+        if (castingTo != null) {
+            castingTo = null
+            castProblem = null
+            cast?.end()
+        }
         chat?.release()
         chat = null
+        embeddedChat?.release()
+        embeddedChat = null
+        playing = null
+        videoSurface = null
         panel.removeAllViews()
     }
 
     private fun releasePlayback() {
+        closeFullscreenLayer()
         playback?.release()
         playback = null
         browser?.release()
@@ -577,7 +785,9 @@ class PreviewActivity : ComponentActivity() {
         started = true
         homeVisible = overlay == Overlay.NONE
         chat?.resume()
+        embeddedChat?.resume()
         browser?.resumeContent()
+        if (overlay == Overlay.PLAYBACK) cast?.discover(true)
         tick.run()
         watchNetwork()
     }
@@ -588,9 +798,12 @@ class PreviewActivity : ComponentActivity() {
         handler.removeCallbacks(tick)
         unwatchNetwork()
         cancelSchedule()
-        // Release media, decoder and browser surfaces before another app can take over.
-        if (overlay == Overlay.PLAYBACK) closePlayback()
+        // Release media, decoder and browser surfaces before another app can take over. While the broadcast plays on a
+        // receiver the phone holds none of them, and the page stays so that sending goes on with the screen locked.
+        cast?.discover(false)
+        if (overlay == Overlay.PLAYBACK && castingTo == null) closePlayback()
         chat?.pause()
+        embeddedChat?.pause()
         browser?.pauseContent()
         super.onStop()
     }
@@ -601,6 +814,7 @@ class PreviewActivity : ComponentActivity() {
         worker.shutdownNow()
         planWorker.shutdownNow()
         releasePanel()
+        cast?.release()
         super.onDestroy()
     }
 
@@ -622,6 +836,70 @@ class PreviewActivity : ComponentActivity() {
         }
     }
 
+    /** The whole-screen layer of the Vollbild button and of the station page's own fullscreen; null while neither shows. */
+    private var fullscreenLayer: FullscreenLayer? = null
+    /** The station page's own fullscreen view while it shows (its player's fullscreen button). */
+    private var pageFullscreen: View? = null
+    /** The page's picture sits in [fullscreenLayer] instead of its place on the Wiedergabe page. */
+    private var videoFullscreen by mutableStateOf(false)
+
+    /** [BrowserPlayer]'s host for the station page's own fullscreen ([video], or null when the page leaves it). */
+    private fun showFullscreen(video: View?) {
+        Log.i(TAG, if (video != null) "Vollbild der Senderseite" else "Vollbild der Senderseite beendet")
+        pageFullscreen?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        pageFullscreen = video
+        if (video != null) fullscreenLayer().addView(video.detached(), FrameLayout.LayoutParams(-1, -1))
+        else if (!videoFullscreen) closeFullscreenLayer()
+    }
+
+    /** The Vollbild button: the whole player, the station page with its own controls, over the whole screen. */
+    private fun enterVideoFullscreen() {
+        val surface = videoSurface ?: return
+        if (videoFullscreen) return
+        Log.i(TAG, "Vollbild über den Knopf")
+        videoFullscreen = true
+        fullscreenLayer().addView(surface.detached(), 0, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    /** Back on the whole screen: the page's own fullscreen first, then the app's. False when neither shows. */
+    private fun leaveFullscreen(): Boolean {
+        if (pageFullscreen != null) {
+            if (browser?.handleBack() != true) showFullscreen(null)
+            return true
+        }
+        if (!videoFullscreen) return false
+        closeFullscreenLayer()
+        return true
+    }
+
+    /** The layer's own button: straight back to the page, whichever fullscreen is showing. */
+    private fun exitFullscreen() {
+        if (pageFullscreen != null && browser?.handleBack() != true) showFullscreen(null)
+        closeFullscreenLayer()
+    }
+
+    /** The layer over the whole window, edge to edge without the system bars and turned sideways, as a video app does. */
+    private fun fullscreenLayer(): FullscreenLayer = fullscreenLayer ?: FullscreenLayer(this, ::exitFullscreen).also { layer ->
+        findViewById<FrameLayout>(android.R.id.content).addView(layer, FrameLayout.LayoutParams(-1, -1))
+        fullscreenLayer = layer
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars.hide(WindowInsetsCompat.Type.systemBars())
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+
+    /** Takes the layer down; the picture goes back to its place on the page. */
+    private fun closeFullscreenLayer() {
+        val layer = fullscreenLayer ?: return
+        fullscreenLayer = null
+        pageFullscreen = null
+        layer.release()
+        (layer.parent as? ViewGroup)?.removeView(layer)
+        videoFullscreen = false
+        WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+
     private fun px(dp: Int) = (dp * resources.displayMetrics.density + 0.5f).toInt()
 
     private companion object {
@@ -630,6 +908,9 @@ class PreviewActivity : ComponentActivity() {
 }
 
 internal const val PREVIEW_BACKGROUND = 0xFF090909.toInt()
+
+/** A view handed to an AndroidView again (a new player, the chat after "Läuft gerade") leaves its old holder first. */
+private fun <T : View> T.detached(): T = apply { (parent as? ViewGroup)?.removeView(this) }
 
 private fun playerError(error: PlaybackError): String = when (error) {
     PlaybackError.Unavailable -> "Für diese Sendung ist kein Sender zugeordnet."

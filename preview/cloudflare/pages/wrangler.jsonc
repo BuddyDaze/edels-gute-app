@@ -1,0 +1,17 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "edels-gute-app-schedule-preview",
+  "pages_build_output_dir": "../../webApp/build/dist/wasmJs/productionExecutable",
+  "compatibility_date": "2026-12-08",
+  "env": {
+    "production": {
+      "kv_namespaces": [{ "binding": "SCHEDULE", "id": "6e4c8d16baa7473bb2e78386b99a32ae" }],
+      "vars": {
+        "VERIFIED_PLAYERS": "{\"fetz 1\":\"movie-paradise.tv\",\"fetz 2\":\"movie-paradise.tv\",\"fetz 3\":\"movie-paradise.tv\"}"
+      }
+    },
+    "preview": {
+      "kv_namespaces": [{ "binding": "SCHEDULE", "id": "6e4c8d16baa7473bb2e78386b99a32ae" }]
+    }
+  }
+}

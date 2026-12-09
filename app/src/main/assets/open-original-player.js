@@ -19,6 +19,9 @@
         frame.removeAttribute("width");
         frame.removeAttribute("height");
         frame.style.cssText = "display:block;width:100%;height:100%;border:0";
+        // The station's player sits in a frame of another origin: without this its fullscreen button does nothing.
+        frame.allowFullscreen = true;
+        frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture; encrypted-media");
         frame.src = url.href;
         document.body.replaceChildren(frame);
     };

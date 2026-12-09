@@ -12,6 +12,10 @@
         android:icon="@drawable/edels_mark"
         android:label="@string/app_name"
         android:theme="@android:style/Theme.Material.NoActionBar">
+        <!-- Google Cast: which receiver app the Wiedergabe page's send button starts (the Default Media Receiver). -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="app.edelssport.preview.cast.CastOptionsProvider" />
         <activity
             android:name=".PreviewActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"

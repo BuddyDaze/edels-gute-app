@@ -22,6 +22,7 @@ kotlin {
     sourceSets.wasmJsMain.dependencies {
         implementation(project(":shared"))
         implementation(npm("@js-joda/timezone", "2.25.2"))
+        implementation(npm("hls.js", "1.7.4"))
     }
 }
 

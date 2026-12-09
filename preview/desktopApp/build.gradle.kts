@@ -107,12 +107,19 @@ tasks.matching { it.name == "createDistributable" }.configureEach {
 compose.desktop {
     application {
         mainClass = "app.edelssport.desktop.MainKt"
+        buildTypes.release.proguard {
+            // Shrinks the shipped jars to what the app reaches; names stay readable for crash reports.
+            isEnabled.set(true)
+            obfuscate.set(false)
+            optimize.set(false)
+            configurationFiles.from(project.file("proguard-rules.pro"))
+        }
         nativeDistributions {
             appResourcesRootDir.set(appleResources)
             targetFormats(TargetFormat.Dmg)
             modules("java.net.http", "jdk.crypto.ec", "java.naming")
             packageName = macPackageName
-            packageVersion = "1.0.9"
+            packageVersion = "1.0.11"
             macOS {
                 bundleID = "app.edelssport.desktop"
                 iconFile.set(project.file("icons/EdelsGuteApp.icns"))

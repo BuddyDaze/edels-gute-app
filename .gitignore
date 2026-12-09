@@ -10,3 +10,4 @@ local.properties
 # Local tool state: personal permissions and the design hook cache
 .claude/settings.local.json
 .impeccable/
+.codex-attachments/

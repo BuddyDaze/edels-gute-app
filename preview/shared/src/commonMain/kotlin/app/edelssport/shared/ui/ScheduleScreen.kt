@@ -49,11 +49,17 @@ fun ScheduleScreen(
     onPlay: ((String) -> Unit)? = null,
     focusEventId: String? = null,
 ) {
+    val status = scheduleMessage(state.scheduleStatus(now))
+    if (!compact) {
+        // The TV page shares the start page's frame and header; the key hint sits above the table.
+        TvPanel("Sendeplan", status, close, requestInitialFocus = requestInitialFocus && focusEventId == null) {
+            ScheduleTable(state, now, compact, onPlay, focusEventId, if (onPlay != null) "OK startet den Sender der markierten Sendung." else null)
+        }
+        return
+    }
     val returnFocus = remember { FocusRequester() }
     val font = appFont()
-    val text = TextStyle(Foreground, 14.sp, fontFamily = font, fontWeight = FontWeight.Medium)
-    val programme = state.programme
-    Column(Modifier.fillMaxSize().background(Background).padding(if (compact) 16.dp else 32.dp)) {
+    Column(Modifier.fillMaxSize().background(Background).padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BasicText("Sendeplan", Modifier.weight(1f), TextStyle(Foreground, 22.sp, fontFamily = font, fontWeight = FontWeight.Bold))
             var focused by remember { mutableStateOf(false) }
@@ -65,11 +71,23 @@ fun ScheduleScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) { Label("Zurück", DesignTokens.Inhalt.Primaer, 12, FontWeight.Bold) }
         }
-        val status = scheduleMessage(state.scheduleStatus(now))
-        val hint = if (onPlay != null && !compact) "OK startet den Sender der markierten Sendung." else null
-        listOfNotNull(status, hint).takeIf { it.isNotEmpty() }?.let {
-            BasicText(it.joinToString(" · "), Modifier.padding(vertical = 10.dp), text.copy(color = Secondary, fontSize = 12.sp))
+        status?.let {
+            BasicText(it, Modifier.padding(vertical = 10.dp), TextStyle(Secondary, 12.sp, fontFamily = font, fontWeight = FontWeight.Medium))
         }
+        ScheduleTable(state, now, compact, onPlay, focusEventId, null)
+    }
+    LaunchedEffect(requestInitialFocus) { if (requestInitialFocus && focusEventId == null) returnFocus.requestFocus() }
+}
+
+@Composable
+private fun ScheduleTable(
+    state: ProgrammeState, now: Instant, compact: Boolean, onPlay: ((String) -> Unit)?, focusEventId: String?, hint: String?,
+) {
+    val font = appFont()
+    val text = TextStyle(Foreground, 14.sp, fontFamily = font, fontWeight = FontWeight.Medium)
+    val programme = state.programme
+    run {
+        hint?.let { BasicText(it, Modifier.padding(top = 8.dp), text.copy(color = Secondary, fontSize = 12.sp)) }
         val entries = programme?.rows.orEmpty()
         if (entries.isNotEmpty()) {
             // The table header is row -1, so plan row i keeps its index for Programme.eventAt(i).
@@ -125,5 +143,4 @@ fun ScheduleScreen(
             }
         }
     }
-    LaunchedEffect(requestInitialFocus) { if (requestInitialFocus && focusEventId == null) returnFocus.requestFocus() }
 }

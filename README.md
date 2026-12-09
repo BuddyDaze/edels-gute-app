@@ -51,7 +51,7 @@ Die Builds unter `preview/` teilen Sendeplanregeln, Kartendarstellung, Design-To
 
 ### Google TV, Fire OS und Android Mobile
 
-[Edels Gute App Vorschau 0.2.8](dist/Edels-Gute-App-Vorschau-0.2.8.apk) installiert sich als **Edels Gute App Vorschau** mit der Paket-ID `app.edelssport.preview`. Fernsehgeräte öffnen das D-Pad-Layout. Android-Handys zeigen Programm, Sendeplan und Chat in der Navigationsleiste unten, Tablets in einer Rail links. ARD und ZDF verwenden Media3. Weitere veröffentlichte Sender verwenden den Originalplayer in der WebView. Der Vorschau-Release ist minifiziert und mit dem lokalen Testschlüssel signiert. Mindestversion ist Android 9.
+[Edels Gute App Vorschau 0.2.9](dist/Edels-Gute-App-Vorschau-0.2.9.apk) installiert sich als **Edels Gute App Vorschau** mit der Paket-ID `app.edelssport.preview`. Fernsehgeräte öffnen das D-Pad-Layout. Android-Handys zeigen Programm, Sendeplan und Chat in der Navigationsleiste unten, Tablets in einer Rail links. Eine Kachel oder Sendeplanzeile öffnet auf Handy und Tablet die Wiedergabeseite: oben das Bild, darunter (Tablet: daneben) der Sportchat oder „Läuft gerade“. ARD und ZDF verwenden Media3. Weitere veröffentlichte Sender verwenden den Originalplayer in der WebView. Der Vorschau-Release ist minifiziert und mit dem lokalen Testschlüssel signiert. Mindestversion ist Android 9.
 
 ```sh
 ./gradlew -p preview :androidApp:assembleRelease :androidApp:lintDebug :androidApp:testDebugUnitTest :shared:jvmTest
@@ -62,7 +62,7 @@ Der lokale Referenzstand ist als Git-Tag `v0.2.3` gesichert, die signierte APK l
 
 ### macOS
 
-[Edels Gute App Mac 1.0.9](dist/Edels-Gute-App-Mac-1.0.9.dmg) ist die lokale Vorschau für Apple Silicon ab macOS 13. Sendeplan und Chat liegen in der Titelleiste. Direkte HLS-Routen verwenden AVPlayer, veröffentlichte Player und der Chat verwenden WebKit. Für den laufenden CryptPad-Abruf braucht die App lokal Chrome, Brave oder Chromium. Ein gespeicherter Plan ist auch offline lesbar.
+[Edels Gute App Mac 1.0.11](dist/Edels-Gute-App-Mac-1.0.11.dmg) ist die lokale Vorschau für Apple Silicon ab macOS 13. Sendeplan und Chat liegen in der Titelleiste. Eine Kachel öffnet die Wiedergabeseite im App-Fenster: das Bild mit abgerundeten Ecken, rechts Sportchat oder „Läuft gerade“. ‹ oder Esc führt zurück. Direkte HLS-Routen verwenden AVPlayer, veröffentlichte Player und der Chat verwenden WebKit. Für den laufenden CryptPad-Abruf braucht die App lokal Chrome, Brave oder Chromium. Ein gespeicherter Plan ist auch offline lesbar.
 
 ```sh
 ./gradlew -p preview :desktopApp:run
@@ -73,17 +73,19 @@ Die Mac-Paketierung wurde mit Xcode und Temurin JDK 17 geprüft. Das DMG ist ein
 
 ### iOS / iPadOS
 
-Das Projekt [EdelsSportPreview.xcodeproj](preview/iosApp/EdelsSportPreview.xcodeproj) baut den gemeinsamen Kotlin-Kern über einen Xcode-Buildschritt. Die Vorschau zeigt Programm, Sendeplan und Chat auf dem iPhone in einer schwebenden Tab-Leiste, auf dem iPad in einer Segmentleiste oben. Sie verwendet AVPlayer und WKWebView. Das lokale Mindestziel ist iOS/iPadOS 16. Für die Installation auf echten Geräten braucht der Build eine passende Entwicklungssignatur.
+Das Projekt [EdelsSportPreview.xcodeproj](preview/iosApp/EdelsSportPreview.xcodeproj) baut den gemeinsamen Kotlin-Kern über einen Xcode-Buildschritt. Die Vorschau zeigt Programm, Sendeplan und Chat auf dem iPhone in einer schwebenden Tab-Leiste, auf dem iPad in einer Segmentleiste oben. Die Wiedergabeseite bettet AVPlayer beziehungsweise den Originalplayer und den Sportchat (WKWebView mit denselben Werbefilterregeln wie macOS) in die Compose-Oberfläche ein. Das lokale Mindestziel ist iOS/iPadOS 16. [Edels Gute App iOS 0.2.0](dist/Edels-Gute-App-iOS-Simulator-0.2.0.zip) ist ein Release-Build für den Simulator auf Apple-Silicon-Macs. Für echte Geräte braucht der Build eine passende Entwicklungssignatur.
 
 ```sh
 xcodebuild -project preview/iosApp/EdelsSportPreview.xcodeproj \
   -target EdelsSportPreview -configuration Debug -sdk iphonesimulator \
   ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+unzip dist/Edels-Gute-App-iOS-Simulator-0.2.0.zip -d /tmp/edels-ios
+xcrun simctl install booted /tmp/edels-ios/EdelsSportPreview.app
 ```
 
 ### Web / PWA
 
-Die [statische Web-Vorschau 0.2.0](dist/Edels-Gute-App-Web-Vorschau-0.2.0.zip) ist für Cloudflare Pages vorbereitet. Der Release-Build liefert HTML, Wasm, Ressourcen, Manifest und Service Worker. Nach dem ersten erfolgreichen Onlinebesuch lassen sich App und gespeicherter Plan offline öffnen.
+Die [statische Web-Vorschau 0.3.0](dist/Edels-Gute-App-Web-Vorschau-0.3.0.zip) ist für Cloudflare Pages vorbereitet. Der Release-Build liefert HTML, Wasm, Ressourcen, Manifest und Service Worker. Die Wiedergabeseite zeigt direkte HLS-Streams von ARD und ZDF im HTML-Player über der Compose-Fläche. Sie verwendet HLS.js bei verfügbarer Media Source API und sonst die native HLS-Unterstützung des Browsers. Bei einem Ladefehler kann der Stream im Player erneut gestartet werden. Fetz 1, Fetz 2 und Fetz 3 laufen auf [edelsguteapp.pages.dev](https://edelsguteapp.pages.dev/) direkt im eingebetteten Originalplayer. Der [Playerfilter für Chromium](preview/web-extension/README.md) ist optional. Für Sender ohne freigegebenen Web-Wiedergabeweg zeigt die App einen Hinweis. Der Sportchat ist optional. Nach dem ersten erfolgreichen Onlinebesuch lassen sich App und gespeicherter Plan offline öffnen.
 
 ```sh
 ./gradlew -p preview :webApp:wasmJsBrowserDistribution

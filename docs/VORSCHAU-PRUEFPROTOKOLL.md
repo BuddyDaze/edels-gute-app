@@ -108,3 +108,51 @@ Automatisierte Tests: 48 gemeinsame JVM-Tests (neu: Senderreihenfolge, `seen` im
 
 Nicht geprüft: Fire TV und Chromecast mit diesem Stand, macOS- und Web-Host nur kompiliert (dort startet ein Sendeplan-Eintrag den Sender über dasselbe Routing wie eine Kachel). Während des Laufs legte sich der Einrichtungsdialog des Emulators über die App. Er wurde ohne Konto geschlossen, der dabei abgebrochene Planabruf lief danach normal durch. Der Sofortversuch bei zurückkehrendem Netz ist nur kompiliert: Das Emulator-Abbild trennt sein Ethernet weder im Flugmodus noch ohne Root-Zugriff.
 
+
+## Web-Wiedergabe auf Cloudflare Pages
+
+Am 8. Dezember 2026 lieferte die [Wiedergabe-Vorschau](https://51a4fe16.edels-gute-app-schedule-preview.pages.dev/) den echten Sendeplan mit 57 Zeilen und 21 Sendern. In Chrome und Playwright-WebKit dekodierte der integrierte Player über HLS.js bei ARD und ZDF Livebilder in 640 × 360. Auch die Auswahl eines ARD-Eintrags im Live-Sendeplan startete das Video im Player. Die Tests verzeichneten keine Pop-ups oder Wechsel der App-Adresse. Der eingebettete Chat war beim Wiedergabestart geschlossen.
+
+Ein lokaler Chrome-Test simulierte HTTP 403 für das ARD-Manifest. Die App zeigte einen Fehler im Player, startete nach „Erneut versuchen“ den echten Stream und gab beim Zurückgehen die Videoquelle frei. Für Fetz 2 zeigte die App den Hinweis zur fehlenden Web-Quelle. Dabei wurde weder ein Drittanbieter-Player geladen noch ein Fenster geöffnet.
+
+Für die veröffentlichten Drittanbieter-Player ist noch kein gleichwertiger Web-Wiedergabeweg mit kontrollierbarer Werbung und Navigation belegt. Eine Browserseite kann die fremden Frames und deren Unteranfragen nicht wie die native WebView filtern. Die Produktionsadresse `edelsguteapp.pages.dev` ist reserviert. Ausgeliefert wurde nur der separate Wiedergabe-Testbranch.
+
+### Filter für eingebettete Player
+
+Ein isolierter Chromium-Test bestätigte den Ansatz mit einer Manifest-V3-Erweiterung. Zwei `declarativeNetRequest`-Sitzungsregeln, beschränkt auf den App-Tab, blockierten ein simuliertes Werbeskript und einen simulierten Tracker aus einem Iframe anderer Herkunft. Das Video im selben Iframe dekodierte Bilder. Die Iframe-Sandbox blockierte Popup und Navigation des App-Tabs. Im zweiten, ungefilterten Tab kamen die beiden Anfragen am Testserver an. Die Test-Erweiterung lief in einem temporären Browserprofil.
+
+Für eine Umsetzung kann eine Erweiterung beim Öffnen eines App-Players die passenden EasyList-, EasyPrivacy- und lokalen Netzwerkregeln für den App-Tab aktivieren. Anbieterbezogene Styles können bei erteilter Berechtigung Elemente im jeweiligen Player-Frame ausblenden. Jede veröffentlichte Einbettung braucht einen Test des Video-Starts, der tatsächlich blockierten Anfragen und der erforderlichen Anfragen. Bei Werbung als Teil des Videos ist eine werbefreie Quelle die Voraussetzung. Als installierbare Lösung mit vorinstalliertem Filter kommt der vorhandene native WebView-Ansatz infrage.
+
+Eine ergänzende Live-Stichprobe verwendete je einen veröffentlichten Player von ep10, ssh101, movie-paradise, finalspot und Popler. Popler dekodierte im Sandbox-Iframe Bilder. Für die anderen vier Player wurde im kurzen Testfenster kein Videobild nachgewiesen. Keiner der fünf Versuche öffnete ein Popup oder navigierte im App-Tab. In dieser Stichprobe wurde keine Anfrage von den sieben aktiven Werbe- und Tracking-Domainregeln getroffen. Der Blockiernachweis stammt daher aus dem kontrollierten Test, die Popler-Wiedergabe aus der Live-Stichprobe.
+
+### Fetz-Abnahme mit der Erweiterung
+
+Die [Wiedergabe-Vorschau](https://playback-test.edels-gute-app-schedule-preview.pages.dev/) bestätigte Fetz 1, Fetz 2 und Fetz 3 in Chrome for Testing 149 mit der entpackten Erweiterung. Die von Edels Stube veröffentlichten Movie-Paradise-Seiten luden den eigentlichen Player in einem verschachtelten Frame. Alle drei Sender dekodierten Livebilder in 854 × 480. Über zwölf Sekunden stieg die Zahl dekodierter Bilder je Sender um rund 360. Die Tests verzeichneten keine neuen Fenster oder Navigation des App-Tabs.
+
+Die Erweiterung blockierte bei jedem der drei Sender Anfragen an acht Hostnamen. Darunter waren CDN4Ads, Histats und Adsco. Ein kontrollierter Test prüfte zusätzlich die lokale TV-Regel gegen den Pop-under-Host. In Chrome ohne Erweiterung blieb der Fremdplayer geschlossen und die App fragte das Playerverzeichnis nicht ab.
+
+Weitere Stichproben blieben offen. Hasenfunk und Edel meldeten einen geschützten Kanal. Hasenfunk 2 verlangte eine Altersbestätigung. Bei Edels Movies blockierte die Vorschau den zusätzlichen Einbettungshost. Diese Sender sind von der Produktionsfreigabe ausgenommen. Die Produktionsliste erlaubt nur die drei bestätigten Fetz-Sender mit dem getesteten Einstiegshost.
+
+### Medienherkunft von Fetz 2 und Fetz 3
+
+Am 8. Dezember 2026 wurde die aktive Wiedergabe beider Sender in der veröffentlichten Web-App mit dem Playerfilter beobachtet. Die öffentliche Edels-Stube-Verlinkung führt über `movie-paradise.tv` zum eingebetteten Player auf `ep10.top`. In beiden Läufen beantwortete `bat.ssi.lat` HLS-Playlist- und Mediensegmentanfragen mit HTTP 200. Die beobachteten Medienantworten setzten `Access-Control-Allow-Origin: https://ep10.top`. Die Diagnose speicherte nur Hosts, Medientypen, Status und CORS-Header, keine Stream-URLs oder Parameter.
+
+In einem normalen Iframe gehen die Unteranfragen vom Browser unmittelbar an den Anbieter. Ein Pages Worker sitzt dabei nicht im Anfragepfad. Browser Run kann Anfragen in seinem eigenen Browser filtern. Für ein öffentliches Web-Angebot mit einer sauberen Playeroberfläche wird weiterhin ein vom Anbieter freigegebener Feed für die App-Domain, ein freigegebener sauberer Embed oder ein autorisierter Server-Feed zur Weiterverteilung benötigt. Für Fetz 2 und 3 wurde in diesem Schritt kein Relay eingerichtet.
+
+### Alternative zur Erweiterung im eigenen Netzwerk
+
+Ein lokaler Chromium-Test simulierte DNS-Sperren für die acht beim Fetz-Test beobachteten Werbe- und Trackinghosts. Beide veröffentlichten Player liefen in einem `credentialless`-Sandbox-Iframe ohne Erweiterung. Fetz 2 dekodierte 330 und Fetz 3 dekodierte 333 Bilder. Alle acht bekannten Hosts wurden in beiden Läufen blockiert. App-Adresse und Fensterzahl blieben unverändert. Der Test änderte weder Router- noch Produktionskonfiguration.
+
+Ein eingebauter Browserschutz allein erreichte dieses Ergebnis im Test nicht. Brave lud in beiden isolierten Testprofilen auch im Modus „Aggressiv“ Anfragen an bekannte Werbe- oder Trackinghosts. Ein erzwungenes Iframe-CSP verhinderte in Chrome die Einbettung beider Player, da der Anbieter dieser Richtlinie nicht zustimmte.
+
+### Serverseitiger Filtertest mit Cloudflare Browser Run
+
+Am 8. Dezember 2026 öffnete ein lokaler Wrangler-Entwicklungsworker mit einer Remote-Browser-Bindung beide veröffentlichten Fetz-Player in Cloudflares Chromium. Der Browser blockierte per Anfrageinterzeption acht Hosts bei Fetz 2 und sieben bei Fetz 3. Fetz 2 dekodierte 93 Bilder, Fetz 3 dekodierte 106 Bilder, jeweils mit einer Videobreite von 854 Pixeln. Der App-Tab blieb in beiden Fällen auf seiner ursprünglichen Adresse.
+
+Der Probe-Worker gab nur Messdaten zurück. Es wurden kein Audio oder Video an Besucher ausgespielt und keine Produktionsressourcen bereitgestellt. Die Messung belegt die Filterung im Cloud-Browser. Ein separater, autorisierter Auslieferungsweg wäre erforderlich, um dessen Wiedergabe in der öffentlichen Web-App zu zeigen.
+
+### Direkte Einbettung ohne Browser-Erweiterung
+
+Der Testbuild vom 8. Dezember 2026 entfernt die Erweiterungsprüfung. Ein Sandbox-Iframe lädt den veröffentlichten Originalplayer im Playerbereich. Chromium isoliert mit `credentialless` den Speicher des Fremdplayers. Die Sandbox verhindert Pop-ups und Navigation des App-Tabs.
+
+Auf der Wiedergabe-Vorschau lief Fetz 2 ohne Erweiterung in Desktop-Chromium. Fetz 3 lief ohne Erweiterung in Desktop-Chromium sowie nach Auswahl im Sendeplan bei Smartphone-Viewport und Touch-Emulation. Im WebKit-Test meldete der Anbieter bei beiden Sendern „Canal protegido“. Die Einbettung setzt weiterhin die Kompatibilität der Anbieterplayer voraus. Separate Anzeigen und Trackinganfragen kann der Originalplayer weiterhin laden.
