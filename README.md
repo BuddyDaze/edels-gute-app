@@ -115,7 +115,19 @@ Die aktuellen Builds liegen im [**neuesten Release**](https://github.com/BuddyDa
 | Android-Handy und -Tablet | dieselbe APK, die App erkennt das Gerät | ab Android 9 |
 | Mac | [Edels-Gute-App-Mac.dmg](https://github.com/BuddyDaze/edels-gute-app/releases/latest/download/Edels-Gute-App-Mac.dmg) | Apple Silicon, ab macOS 13 |
 
-Die Schritte zur Installation (ADB für den Fernseher, „Dennoch öffnen“ auf dem Mac) stehen in den Release-Notizen.
+Die Installation auf dem Fernseher per ADB steht in den Release-Notizen.
+
+### Mac: der erste Start
+
+DMG öffnen und die App in „Programme“ ziehen. Die App ist nicht von Apple notarisiert, deshalb blockiert macOS den ersten Start. Das Installationsfenster führt durch die zwei Schritte, nur einmal nötig:
+
+1. Die App öffnen und bei der Warnung **Fertig** klicken.
+2. Im Installationsfenster auf **Sicherheit öffnen** doppelklicken. Die Systemeinstellungen öffnen sich bei Datenschutz & Sicherheit. Dort ganz unten **Dennoch öffnen** wählen und bestätigen.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/mac-install-dark.png">
+  <img src="docs/readme/mac-install-light.png" alt="Die Warnung „nicht geöffnet“ mit dem Knopf Fertig, daneben in den Einstellungen unter Sicherheit der Knopf Dennoch öffnen" width="100%">
+</picture>
 
 ## Unter der Haube
 
@@ -143,8 +155,8 @@ Gebraucht werden JDK 17 und das Android SDK (`ANDROID_HOME`). Für die Mac-DMG e
 # Android (TV, Handy, Tablet)
 ./gradlew -p preview :androidApp:assembleRelease
 
-# Mac
-./gradlew -p preview :desktopApp:packageReleaseDmg
+# Mac: DMG mit geführtem Installationsfenster (der Finder muss sich steuern lassen)
+./gradlew -p preview :desktopApp:packageGuidedDmg
 
 # Tests des gemeinsamen Kerns
 ./gradlew -p preview :shared:jvmTest :androidApp:testDebugUnitTest

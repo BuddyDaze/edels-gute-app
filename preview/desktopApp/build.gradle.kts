@@ -120,6 +120,19 @@ tasks.matching { it.name in appImageDirs }.configureEach {
     }
 }
 
+// The release DMG with the guided install window (drag arrow and the Gatekeeper steps of the first launch).
+// It replaces jpackage's plain window; see dmg/make-dmg.sh. Finder must be allowed to be controlled.
+val packageGuidedDmg by tasks.registering(Exec::class) {
+    group = "compose desktop"
+    description = "Builds build/guided-dmg/Edels-Gute-App-Mac.dmg with the guided install window."
+    dependsOn("createReleaseDistributable")
+    val app = layout.buildDirectory.file("compose/binaries/main-release/app/$macPackageName.app")
+    val out = layout.buildDirectory.file("guided-dmg/Edels-Gute-App-Mac.dmg")
+    inputs.dir(project.file("dmg"))
+    outputs.file(out)
+    commandLine("sh", project.file("dmg/make-dmg.sh").absolutePath, app.get().asFile.absolutePath, out.get().asFile.absolutePath)
+}
+
 compose.desktop {
     application {
         mainClass = "app.edelssport.desktop.MainKt"
